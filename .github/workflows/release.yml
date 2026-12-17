@@ -117,7 +117,9 @@ jobs:
           echo "ffmpeg: $url"
           curl -fsSL -o "ff.${url##*.}" "$url"
           mkdir ffmpeg ffbin
-          if [ "$OSNAME" = win64 ]; then unzip -q ff.zip -d ffmpeg; else tar -xf ff.xz -C ffmpeg; fi
+          # (Git Bash on the Windows runners has no unzip: Python, set up above, opens the zip)
+          if [ "$OSNAME" = win64 ]; then python -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" ff.zip ffmpeg
+          else tar -xf ff.xz -C ffmpeg; fi
           cp ffmpeg/*/bin/ffmpeg* ffmpeg/*/bin/ffprobe* ffbin/
           cp ffmpeg/*/LICENSE.txt ffbin/
           ls -la ffbin

@@ -487,8 +487,19 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
                 log(f"no clip lasts the {normal[0]['dur']:.1f}s opening shot: the best shot is slowed to cover it")
     opener = [hold[min(variant, len(hold) - 1)][0]] if hold else None
     need = len(normal) + panel_need + spare
-    chosen = select_shots(shots, need + (0 if arc else 6), style, cast=opener)
-    if not arc:  # one landmark per reel here too (the story engine does this while casting)
+    by_place = None
+    if not arc and style["shots"].get("per_place") and len(normal) > 4 and not panel_need:
+        from . import placegroups  # a montage told place by place (slot 1 is the opening's)
+        by_place = placegroups.cast(shots, [sg["dur"] for sg in normal[1:]], style)
+        if by_place is None:
+            log("places: not enough places with two good shots each, so the montage is cast shot by shot")
+    if by_place:
+        taken = {s["id"] for s in by_place}
+        first = select_shots([s for s in shots if s["id"] not in taken] or shots, 6, style, cast=by_place)
+        chosen = assign(first, normal[:1], style) + by_place
+    else:
+        chosen = select_shots(shots, need + (0 if arc else 6), style, cast=opener)
+    if not arc and not by_place:  # one landmark per reel here too (the story engine does this while casting)
         from .story import landmark
         seen, kept, rest = set(), [], []
         for s in chosen:
@@ -507,7 +518,7 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
         order_normal = story.cast(full, normal, style, variant, scene_groups(full), tease=fmt == "reveal",
                                   places=style.get("_places"), fmt=fmt, hold=hold, where=where)
     else:
-        order_normal = assign(full, normal, style)
+        order_normal = by_place and chosen or assign(full, normal, style)
     extra = _spread_sources(extra)
     out = []
     kb_dir = 0

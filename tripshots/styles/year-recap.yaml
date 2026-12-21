@@ -8,7 +8,7 @@ cuts:
   hook_beats: 12
   min_shot_sec: 0.3
   max_shot_sec: 1.2
-shots: {min_score: 6, ordering: chronological, max_per_source: 2, slowmo: false, stabilize: auto}
+shots: {min_score: 6, ordering: chronological, per_place: 3, max_per_source: 2, slowmo: false, stabilize: auto}
 layout: {landscape: auto, photo_motion: kenburns, photo_zoom: 1.08}
 story: {arc: "off", people_first: true}
 transitions:
@@ -26,7 +26,7 @@ text:
   location: {mode: "off"}
   cta: {mode: "off"}
   stamp: {text: year, size: 36, y: 0.5, alpha: 1.0}
-  chapters: {mode: "on", max: 3, layout: auto, sub: "on"}
+  chapters: {mode: "on", max: 6, hold: 3.0, layout: auto, sub: "on"}
 caption: {tone: 'warm, looking back, first person', hashtags: 8}
 motion:
   beat_punch: 0.0

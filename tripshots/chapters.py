@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 
 _ADMIN = re.compile(r"\b(county|district|municipality|township|parish|borough|province|prefecture)\b", re.I)
+_ASIDE = re.compile(r"\s*\(.*$|\s+(entrance|welcome)?\s*sign$", re.I)
 SIZES = {"spread": 72, "word": 110, "stack": 42}   # px at 1080 on the short side (typo.scaled makes them fit the frame)
 
 
@@ -20,7 +21,8 @@ def name_of(f: dict, level: str = "landmark") -> str:
     name for the spot: often a small one nobody knows, so only when a style asks), `region` (state or country)."""
     keys = {"landmark": ("landmark",), "place": ("landmark", "place"), "region": ("region",)}[level]
     for k in keys:
-        v = str(f.get(k) or "").split(",")[0].strip()
+        # ("Monument Valley (Forrest Gump Point)", "Zion National Park entrance sign": the place itself)
+        v = _ASIDE.sub("", str(f.get(k) or "").split(",")[0]).replace("\u2019", "'").strip()
         if v and not _ADMIN.search(v):
             return v
     return ""
@@ -57,15 +59,16 @@ def overlays(plan: dict, facts: list[dict], cfg: dict | None = None) -> list[dic
     if not segs or len(facts) != len(segs):
         return []
     # a named place where it stays on screen long enough to read; else the region its neighbours share
-    runs = _runs(segs, facts, "place" if cfg.get("places") else "landmark")
+    named = _runs(segs, facts, "place" if cfg.get("places") else "landmark")
+    runs = list(named)
     for r in _runs(segs, facts, "region"):
         if not any(r[2] < k[3] and k[2] < r[3] for k in runs):
             runs.append(r)
     if not runs:
         return []
     want = max(0, int(cfg.get("max", 3)))
-    # spread across the reel: the longest runs first, then put back in order
-    keep = sorted(sorted(runs, key=lambda r: -(r[3] - r[2]))[:want], key=lambda r: r[2])
+    # named places before regions, the longest runs first, then put back in order
+    keep = sorted(sorted(runs, key=lambda r: (r not in named, -(r[3] - r[2])))[:want], key=lambda r: r[2])
     out = []
     for name, reg, t0, t1 in keep:
         from .typo import chapter_layout

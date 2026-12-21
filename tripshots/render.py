@@ -494,7 +494,10 @@ class TextTrack:
             el = self.built.get(k)
             if el is None:
                 subj = seg.get("subject_out")
-                if o["type"] == "location":
+                if o.get("chapter"):   # a recap's chapter title, set on the middle line (typo.build_chapter)
+                    from .typo import build_chapter
+                    el = build_chapter(o["text"], o.get("sub"), st, du, scaled(dict(o.get("style") or {})), frame)
+                elif o["type"] == "location":
                     main, sub = (o.get("main"), o.get("sub")) if o.get("main") else split_place(o["text"])
                     coords = o.get("coords") or format_coords(o.get("gps"))
                     el = None
@@ -1047,10 +1050,17 @@ def still(plan: dict, t: float, out: Path, raw: bool = False, mask: str | None =
         from . import nodes
         Image.fromarray(nodes.mask_view(np.ascontiguousarray(frame), mask, seg)).save(out, quality=88)
         return out
+    if seg.get("swarm") and not raw and not seg.get("panel"):   # the memory swarm at t
+        from .swarm import Swarms
+        frame = Swarms().draw(np.ascontiguousarray(frame), 0, seg, t - float(seg["out_start"]),
+                              People() if seg.get("people") else None, 0)
     if plan.get("grid") and not raw:  # the reel's grid, as the render draws it
         from .motion import grid_overlay
         frame = grid_overlay(np.ascontiguousarray(frame), int(plan["grid"].get("cols", 8)),
                              float(plan["grid"].get("alpha", 0.3)))
+    if plan.get("stamp") and not raw:
+        from .swarm import draw_stamp
+        frame = draw_stamp(np.ascontiguousarray(frame), plan["stamp"])
     color = {**(plan.get("color") or {}), "grade": plan.get("grade")}
     for p in plan.get("pips") or []:   # pictures in picture on screen now
         local = t - float(p.get("start", 0))
@@ -1227,7 +1237,10 @@ def _render(plan: dict, out_path: Path, work: Path, workers: int = 2, native_tex
         poses: dict = {}    # each freeze-frame intro's styled still
         rolls: dict = {}    # each camera roll's little pictures
         walls: dict = {}  # each photo wall's little pictures, loaded once
+        from .swarm import Swarms, draw_stamp
+        swarms = Swarms()   # each memory swarm's pictures and places, made once
         grid = plan.get("grid")
+        stamp = plan.get("stamp")
         try:
             i = 0
             for n in range(total_f):
@@ -1243,8 +1256,12 @@ def _render(plan: dict, out_path: Path, work: Path, workers: int = 2, native_tex
                         b = shot_frame(j, n)
                         frame = apply_transition(segs[j - 1]["trans_out"], a, b, p, segs[j - 1].get("trans_params"))
                         break
+                whole = frame is None   # the shot alone, not mid-transition
                 if frame is None:
                     frame = shot_frame(i, n)
+                if segs[i].get("swarm") and not segs[i].get("panel"):  # the trip's pictures flying round the person
+                    frame = swarms.draw(frame, i, segs[i], n / fps - float(segs[i]["out_start"]),
+                                        people if whole else None, n)
                 if segs[i].get("silhouette") and not segs[i].get("panel"):
                     # the people flash paper-white for two frames, as the shot snaps whole (after its way in)
                     snap = start_f[i] + (half[i - 1] if i else 0)
@@ -1302,6 +1319,8 @@ def _render(plan: dict, out_path: Path, work: Path, workers: int = 2, native_tex
                 if grid:  # the fine grid over everything
                     from .motion import grid_overlay
                     frame = grid_overlay(frame, int(grid.get("cols", 8)), float(grid.get("alpha", 0.3)))
+                if stamp:  # the small mark held still over the whole reel (the year)
+                    frame = draw_stamp(frame, stamp)
                 if bar:  # motion and transitions move the whole frame: keep the letterbox bars clean
                     if not frame.flags.writeable:
                         frame = frame.copy()

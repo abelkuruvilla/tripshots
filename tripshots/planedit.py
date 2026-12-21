@@ -65,6 +65,8 @@ Steadiness (a video shot):
 The person stays, the world changes (a video shot with a person in it):
   {"op": "backdrop", "segment": 1, "mode": "places"}   on each beat another place of the trip behind them
                                                         ("colour": flat colours from the shot; "off": none)
+  {"op": "swarm", "segment": 1, "on": true}         the trip's pictures flying round the person in depth
+                                                        (the memory swarm; "speed" 0.6-1.8, "count" 60-160)
 """
 from __future__ import annotations
 
@@ -1035,6 +1037,26 @@ def apply(plan_path: Path, edits: list[dict], undo: bool = True) -> dict:
                 segs[i]["backdrop"] = {"mode": mode, "items": items, "every": round(every, 4)}
                 done.append(f"slot {i + 1}: " + ("other places" if mode == "places" else "flat colours")
                             + " behind the person, on each beat")
+        elif op == "swarm":   # the memory swarm (swarm.py): the trip's pictures flying round the person
+            i = _slot(plan, ed["segment"])
+            if ed.get("on") is False or ed.get("mode") in ("off", "none"):
+                segs[i].pop("swarm", None)
+                done.append(f"slot {i + 1}: no swarm")
+            else:
+                if segs[i].get("panel"):
+                    raise ReelError(f"slot {i + 1} is a split screen: the swarm needs one full-screen shot")
+                sw = dict(segs[i].get("swarm") or {})
+                if not sw:
+                    from .planner import plan_swarm
+                    if plan_swarm(segs, list(shots.values()), {"motion": {"swarm": {}}}, at=i) is None:
+                        raise ReelError("the swarm needs a shot of 2 s or more and six or more other pictures")
+                    sw = segs[i]["swarm"]
+                if "speed" in ed:
+                    sw["speed"] = round(max(0.6, min(1.8, float(ed["speed"]))), 2)
+                if "count" in ed:
+                    sw["count"] = int(max(60, min(160, int(ed["count"]))))
+                segs[i]["swarm"] = sw
+                done.append(f"slot {i + 1}: the trip's pictures fly round it")
         elif op == "music":
             m = plan.setdefault("music", {})
             if "start" in ed:

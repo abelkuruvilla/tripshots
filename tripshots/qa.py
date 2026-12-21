@@ -132,13 +132,17 @@ def check(video: Path, plan: dict | None = None, texts: list[dict] | None = None
         short = [t for t in texts if not t.get("sung")
                  and t["duration"] < len(t["text"].split()) / WORDS_PER_S + 0.5]
         # the promise is read before the thumb moves: a line on screen from the first frames, no entrance
-        opener = min(texts, key=lambda t: t["start"])
-        late = opener["start"] > OPEN_TEXT_BY or opener.get("anim") in ("fade", "typewriter", "rise", "slide",
-                                                                          "tracking") or opener.get("motion")
-        add("open_words", not late, f"{opener['kind']} at {opener['start']:.2f}s"
-            f"{' (' + str(opener.get('motion') or opener.get('anim')) + ')' if late else ''}: {opener['text'][:30]}",
-            f"a line fully on screen by {OPEN_TEXT_BY:g} s", "people decide in the first second; words that arrive "
-            "later, or fade in, are read by fewer of them")
+        # (a recap's chapter titles name the places as the montage reaches them: they are no opening line, and a
+        # reel with only those opens on its picture by design)
+        lines = [t for t in texts if not t.get("chapter")]
+        if lines:
+            opener = min(lines, key=lambda t: t["start"])
+            late = opener["start"] > OPEN_TEXT_BY or opener.get("anim") in ("fade", "typewriter", "rise", "slide",
+                                                                              "tracking") or opener.get("motion")
+            add("open_words", not late, f"{opener['kind']} at {opener['start']:.2f}s"
+                f"{' (' + str(opener.get('motion') or opener.get('anim')) + ')' if late else ''}: {opener['text'][:30]}",
+                f"a line fully on screen by {OPEN_TEXT_BY:g} s", "people decide in the first second; words that "
+                "arrive later, or fade in, are read by fewer of them")
         add("text_time", not short, [f"{t['kind']} {t['duration']:.1f}s: {t['text'][:30]}" for t in short][:6],
             f"{WORDS_PER_S:g} words a second + 0.5 s", "people need time to read a line before it goes")
     if segs:
@@ -282,6 +286,7 @@ def text_report(track) -> list[dict]:
                     **({"anim": o["style"]["anim"]} if isinstance(o.get("style"), dict) and o["style"].get("anim")
                        else {}),
                     **({"styled": True} if isinstance(o.get("style"), dict) else {}),
+                    **({"chapter": True} if o.get("chapter") else {}),
                     **({"sung": True} if o.get("recipe") == "lyric" else {})})
     return out
 

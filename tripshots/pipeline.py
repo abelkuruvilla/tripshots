@@ -473,6 +473,14 @@ def make(inputs: list[Path], music: str | Path | None, style_name: str | None, o
                 if lab:
                     plan["overlays"].append({"type": "label", "text": lab, "start": round(sg["out_start"] + 0.05, 3),
                                              "duration": round(sg["dur"] - 0.12, 3)})
+    ch_cfg = style["text"].get("chapters") or {}
+    if str(ch_cfg.get("mode", "off")) == "on" and not no_location:
+        # a recap's chapter titles: the montage's places, named from what's known of where each shot was filmed
+        from . import chapters
+        got = chapters.overlays(plan, _seg_facts(plan, by_id, shots, full=True), ch_cfg)
+        if got:
+            plan["overlays"] += got
+            log("chapters: " + " | ".join(o["text"] + (f" / {o['sub']}" if o.get("sub") else "") for o in got))
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     if out is None:
         name = inputs[0].resolve().name if len(inputs) == 1 else f"{inputs[0].resolve().name}+{len(inputs) - 1}"

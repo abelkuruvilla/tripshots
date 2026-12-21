@@ -391,7 +391,7 @@ def _km(a, b) -> float:
 
 
 # what a page sets aside: effects and moves drawn over the whole frame (they'd cover the paper)
-SET_ASIDE = ("mosaic", "backdrop", "isolate", "pose", "clones", "roll", "zoompunch", "effect", "colour_in",
+SET_ASIDE = ("mosaic", "swarm", "backdrop", "isolate", "pose", "clones", "roll", "zoompunch", "effect", "colour_in",
              "silhouette", "keys", "shake", "rgb", "black_tail")
 
 

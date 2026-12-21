@@ -892,6 +892,122 @@ def build_location(main: str, sub: str | None, coords: str | None, start: float,
     return el
 
 
+CHAPTER_LAYOUTS = ("spread", "word", "stack")
+
+
+def chapter_layout(text: str, cfg: dict | None = None) -> str:
+    """How a chapter title is set: `spread` (two words or more across the frame), `word` (one big word), `stack`
+    (a long name, small and stacked in the middle). A style's own `layout` wins."""
+    want = str((cfg or {}).get("layout") or "auto")
+    if want in CHAPTER_LAYOUTS:
+        return want
+    n = len(text.split())
+    return "word" if n == 1 else ("spread" if n <= 3 and len(text) <= 22 else "stack")
+
+
+def build_chapter(text: str, sub: str | None, start: float, duration: float, cfg: dict,
+                  frame: np.ndarray | None = None) -> TextElement:
+    """A recap's chapter title, set on the frame's middle line (where the year stamp sits) and cut on and off
+    with the picture, no animation:
+    - spread: the words spread across the frame, half to each side of the middle, which stays open for the person
+      and the year ("DAYS   IN   KALPA");
+    - word: one big condensed word above the middle ("CHANDRASHILA");
+    - stack: the words small and stacked in the middle ("DOCUMENT / EVERYTHING").
+    `sub` is a small spaced line under it (the region). cfg: layout, size, sub_size, font, sub_font, y (0..1),
+    gap (the open middle, share of the width), color."""
+    layout = chapter_layout(text, cfg)
+    words = [w for w in text.upper().split() if w]
+    el = TextElement(start, duration, "cut")
+    el.exit = 0.0
+    col = cfg.get("color") or (255, 255, 255)
+    if isinstance(col, str):
+        col = tuple(int(col.lstrip("#")[k:k + 2], 16) for k in (0, 2, 4))
+    col = tuple(int(c) for c in col[:3])
+    cy = float(cfg.get("y", 0.5)) * CANVAS.h
+    left, right = SAFE["left"] + 10, SAFE["right"] - 10
+    placed = []   # (text, font, size, fname, x, y)
+
+    def fit(fname, size, widest):
+        f = font(fname, size)
+        while widest(f) > right - left and size > 24:
+            size = int(size * 0.92)
+            f = font(fname, size)
+        return f, size
+
+    if layout == "spread" and len(words) >= 2:
+        fname = cfg.get("font", "montserrat-bold")
+        size = int(cfg.get("size", 100))
+        gap = float(cfg.get("gap", 0.16)) * CANVAS.w
+        k = (len(words) + 1) // 2
+        sides = [words[:k], words[k:]]
+        halves = [(left, CANVAS.w / 2 - gap / 2), (CANVAS.w / 2 + gap / 2, right)]
+        # one size for every word: the fullest half must fit its words with a space between each
+        def need(f):
+            return max((sum(f.getlength(w) for w in ws) + f.getlength("  ") * (len(ws) - 1)) / max(1, h1 - h0)
+                       * (right - left) for ws, (h0, h1) in zip(sides, halves))
+        f, size = fit(fname, size, need)
+        asc, desc = f.getmetrics()
+        y = cy - (asc + desc) * 0.5
+        for ws, (h0, h1) in zip(sides, halves):
+            widths = [f.getlength(w) for w in ws]
+            if len(ws) == 1:   # one word sits in the middle of its half
+                xs = [(h0 + h1 - widths[0]) / 2]
+            else:              # several spread out to fill it
+                room = (h1 - h0 - sum(widths)) / (len(ws) - 1)
+                xs, x = [], h0
+                for w in widths:
+                    xs.append(x)
+                    x += w + room
+            for w, x in zip(ws, xs):
+                placed.append((w, f, size, fname, x, y))
+        block_top, block_bot = y, y + asc + desc
+    else:
+        if layout == "word" or len(words) == 1:
+            fname = cfg.get("font", "anton")
+            size = int(cfg.get("size", 150))
+            lines = [" ".join(words)]
+            lead = 1.0
+        else:
+            fname = cfg.get("font", "montserrat-bold")
+            size = int(cfg.get("size", 56))
+            half = (len(words) + 1) // 2
+            lines = [" ".join(words[:half]), " ".join(words[half:])] if len(words) > 1 else words
+            lead = 0.92
+        f, size = fit(fname, size, lambda f: max(f.getlength(l) for l in lines))
+        asc, desc = f.getmetrics()
+        lh = (asc + desc) * lead
+        total = lh * len(lines)
+        # one word sits above the middle (the year stays clear under it); a stack is centred on it
+        top = cy - total - 0.04 * CANVAS.h if layout == "word" or len(words) == 1 else cy - total / 2
+        for i, l in enumerate(lines):
+            placed.append((l, f, size, fname, (CANVAS.w - f.getlength(l)) / 2, top + i * lh))
+        block_top, block_bot = top, top + total
+    for i, (w, f, size, fname, x, y) in enumerate(placed):
+        img, pad = _render_text(w, f, fill=col, shadow=0.45)
+        el.sprites.append(Sprite(img, x - pad, y - pad, 0.0, 0))
+        el.lines.append({"text": w, "x": x, "y": y, "font": fname, "size": size, "tracking": 0.0,
+                         "h": sum(f.getmetrics()), "role": "main"})
+    xs0 = min(x for _, _, _, _, x, _ in placed)
+    xs1 = max(x + f.getlength(w) for w, f, _, _, x, _ in placed)
+    if sub:
+        sname = cfg.get("sub_font", "montserrat-bold")
+        ss = int(cfg.get("sub_size", 24))
+        tr = ss * 0.3
+        sf = font(sname, ss)
+        su = sub.upper()
+        sw = sum(sf.getlength(c) for c in su) + tr * (len(su) - 1)
+        sy = max(block_bot + 0.03 * CANVAS.h, cy + 0.12 * CANVAS.h)
+        img, pad = _render_text(su, sf, fill=col, shadow=0.45, tracking=tr)
+        el.sprites.append(Sprite(img, (CANVAS.w - sw) / 2 - pad, sy - pad, 0.0, 1))
+        el.lines.append({"text": su, "x": (CANVAS.w - sw) / 2, "y": sy, "font": sname, "size": ss,
+                         "tracking": tr, "h": sum(sf.getmetrics()), "role": "sub"})
+        block_bot = sy + sum(sf.getmetrics())
+        xs0, xs1 = min(xs0, (CANVAS.w - sw) / 2), max(xs1, (CANVAS.w + sw) / 2)
+    el.box = (xs0, block_top, xs1, block_bot)
+    el.fill_lum = sum(col) / 765.0
+    return el
+
+
 def build_location_behind(main: str, sub: str | None, coords: str | None, start: float, duration: float,
                           cfg: dict, frame: np.ndarray | None) -> TextElement | None:
     """Giant place name tucked behind the skyline: peaks and buildings overlap the letters.

@@ -83,6 +83,8 @@ DEFAULT_STYLE: dict = {
         "ordering": "energy",          # energy | chronological | score
         "max_per_source": 3,
         "place_variety": 1.0,           # 0 = any place as often as it scores; 1 = spread the reel over the trip's places
+        "per_place": 0,                 # 2-4: a montage told place by place, 2 to this many shots of each together
+                                        # (placegroups.py; only with story.arc off)
         "fresh": 1.0,                   # 0 = off; 1 = shots your earlier reels showed are marked down (history.py)
         "slowmo": True,                 # play high-fps calm shots at half speed
         "stabilize": "auto",            # auto (shaky clips in calm or held shots) | on (every shaky clip) | off

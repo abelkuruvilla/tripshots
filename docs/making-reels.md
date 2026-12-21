@@ -68,6 +68,7 @@ Instead of folders you can pass a search result: `tripshots find --place Lisbon`
 | `mask-reveal` | Every shot comes in through a shape on the beat: line and V reveals with a white edge, then growing circles with a glow (no text) |
 | `swap-strips` | Widescreen: you hold still while the places of the trip swap behind you on the beat, then strip collages of clips |
 | `turn-phone` | A widescreen edit turned on its side ("turn your phone"): strip collages, you against flat colours, white silhouette flashes, paper slats and stripes |
+| `year-recap` | Widescreen year in review: you hold still while the trip's pictures fly round you in depth and rush past, then a quick montage in filming order, two or three shots of each place together, with the year held small in the middle and each new place named across the frame |
 | `grid-mosaic` | 4:3. A fine grid over the reel, shots filling in cell by cell, and a photo wall of the trip round you mid-reel |
 | `shape-cut` | Widescreen and editorial: each shot built from cream paper pieces (slats, a diamond, stripes), arriving in black and white before its colour blooms in |
 | `travel-diary` | A scrapbook of the trip: each place opens wide and lands with a passport stamp, prints drop in and open into the next place, lakes arrive as their own reflection, and the payoff comes out of a beat of black |

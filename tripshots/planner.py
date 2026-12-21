@@ -487,8 +487,19 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
                 log(f"no clip lasts the {normal[0]['dur']:.1f}s opening shot: the best shot is slowed to cover it")
     opener = [hold[min(variant, len(hold) - 1)][0]] if hold else None
     need = len(normal) + panel_need + spare
-    chosen = select_shots(shots, need + (0 if arc else 6), style, cast=opener)
-    if not arc:  # one landmark per reel here too (the story engine does this while casting)
+    by_place = None
+    if not arc and style["shots"].get("per_place") and len(normal) > 4 and not panel_need:
+        from . import placegroups  # a montage told place by place (slot 1 is the opening's)
+        by_place = placegroups.cast(shots, [sg["dur"] for sg in normal[1:]], style)
+        if by_place is None:
+            log("places: not enough places with two good shots each, so the montage is cast shot by shot")
+    if by_place:
+        taken = {s["id"] for s in by_place}
+        first = select_shots([s for s in shots if s["id"] not in taken] or shots, 6, style, cast=by_place)
+        chosen = assign(first, normal[:1], style) + by_place
+    else:
+        chosen = select_shots(shots, need + (0 if arc else 6), style, cast=opener)
+    if not arc and not by_place:  # one landmark per reel here too (the story engine does this while casting)
         from .story import landmark
         seen, kept, rest = set(), [], []
         for s in chosen:
@@ -507,7 +518,7 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
         order_normal = story.cast(full, normal, style, variant, scene_groups(full), tease=fmt == "reveal",
                                   places=style.get("_places"), fmt=fmt, hold=hold, where=where)
     else:
-        order_normal = assign(full, normal, style)
+        order_normal = by_place and chosen or assign(full, normal, style)
     extra = _spread_sources(extra)
     out = []
     kb_dir = 0
@@ -562,6 +573,8 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
         plan_mosaic(out, shots, style)
     if (style.get("motion") or {}).get("backdrop"):
         plan_backdrops(out, shots, style, grid["beat_len"])
+    if (style.get("motion") or {}).get("swarm"):
+        plan_swarm(out, shots, style)
     if arc and not (style.get("transitions") or {}).get("order"):  # (a style with a transition on every cut keeps them)
         from . import story
         story.restrain_transitions(out)
@@ -572,6 +585,7 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
         "music": {"path": music_path, "start": grid["music_start"], "fade_out": style["music"].get("fade_out", 0.8)},
         "transition_duration": float(style["transitions"].get("duration", 0.3)),
         "color": style["color"], "text": style["text"], "segments": out, "overlays": [],
+        **({"stamp": stamp} if (stamp := plan_stamp(out, shots, style)) else {}),
         **({"direction": style["direction"]} if style.get("direction") else {}),
         **({"attention": style["attention"]} if (style.get("attention") or {}).get("curve") else {}),
         "beats": grid["beats"], "drops": grid["drops"],
@@ -960,9 +974,22 @@ def backdrop_items(mode: str, seg: dict, shots: list[dict], used: set, beats: in
     return items
 
 
-def _open_on_face(segs: list[dict], shots: list[dict], style: dict, every: float) -> bool:
+MOVING = ("walk", "run", "toward", "towards", "approach", "up to", "jump", "driving", "cycling", "hiking")
+
+
+def _stays_put(s: dict) -> float:
+    """A person who holds their place in a still frame (posing, sitting, smiling at the camera) rather than walking
+    up to it: what the memory swarm opens on, so the face stays in frame while the pictures fly."""
+    a = s.get("ai") or {}
+    act = str((a.get("people") or {}).get("activity") or "").lower()
+    return ((0.8 if a.get("motion") == "static" else 0.0) - (1.2 if any(w in act for w in MOVING) else 0.0)
+            + (0.4 if a.get("shot_size") in ("close", "medium") else 0.0))
+
+
+def _open_on_face(segs: list[dict], shots: list[dict], style: dict, every: float, still: bool = False) -> bool:
     """The swap opening (motion.backdrop_first): the first slot becomes the best clip of a person facing the
-    camera, big in frame and long enough to hold the slot, the way these reels open on someone framing the shot."""
+    camera, big in frame and long enough to hold the slot, the way these reels open on someone framing the shot.
+    still: one who stays put in a still frame (the memory swarm)."""
     from .story import has_people
     s0 = segs[0]
     if s0.get("panel") or float(s0["dur"]) < 3 * every:
@@ -984,7 +1011,8 @@ def _open_on_face(segs: list[dict], shots: list[dict], style: dict, every: float
     pool = [s for s in pool if big(s) >= 0.05]  # the person big enough in frame for the swap to read
     pool = sorted(pool, key=lambda s: -(_quality(s) + 1.5 * min(big(s), 0.3) * 10))[:40]
     scored = [(facing_camera(s), s) for s in pool]
-    best = max(scored, key=lambda x: (x[0], _quality(x[1]) + 1.5 * min(big(x[1]), 0.3) * 10), default=(0, None))
+    best = max(scored, key=lambda x: (x[0] + (_stays_put(x[1]) if still else 0.0),
+                                      _quality(x[1]) + 1.5 * min(big(x[1]), 0.3) * 10), default=(0, None))
     if not best[1] or best[0] <= 0:
         return False
     e, _ = _entry_for(best[1], {"out_start": s0["out_start"], "dur": s0["dur"], "level": s0["level"]}, style, 0)
@@ -1140,6 +1168,63 @@ def plan_mosaic(segs: list[dict], shots: list[dict], style: dict, at: int | None
                 n += 1
     segs[k]["mosaic"] = {"cells": cells, "cols": cols, "seed": k}
     return k
+
+
+def plan_swarm(segs: list[dict], shots: list[dict], style: dict, at: int | None = None) -> int | None:
+    """The memory swarm (swarm.py): one shot of a person, held at least 2 s, gets a cloud of the trip's other
+    pictures flying round them in depth (the opening by default: a year of memories before the recap starts).
+    Returns the slot, or None."""
+    sw = (style.get("motion") or {}).get("swarm")
+    cfg = sw if isinstance(sw, dict) else {}
+    if at is None and segs and not segs[0].get("people") and float(segs[0]["dur"]) >= 2.0:
+        # a style's swarm opens the reel: on someone facing the camera, the way these recaps start
+        _open_on_face(segs, shots, style, float(segs[0]["dur"]) / 3, still=True)
+    cand = [i for i, s in enumerate(segs) if not s.get("panel") and float(s["dur"]) >= 2.0 and not s.get("mosaic")
+            and not s.get("backdrop") and not s.get("page") and (at is None or i == at)]
+    if not cand:
+        return None
+    # the first shot of a person among the first few, else the first long shot
+    early = [i for i in cand if i <= 2 and segs[i].get("people")]
+    k = at if at is not None else (early[0] if early else min(cand))
+    pics = [s["thumb"] for s in trip_pictures(segs, shots)]
+    if len(pics) < 24:   # a short trip: its other good shots too, then the reel's own
+        used = set(pics) | {segs[k].get("thumb")}
+        more = [s.get("thumb") for s in sorted(shots, key=lambda s: -_quality(s))
+                if s.get("thumb") and s.get("ai", {}).get("usable", True)]
+        pics += [t for t in more if t not in used and not used.add(t)]
+    pics = pics[:int(cfg.get("pictures", 80))]
+    if len(pics) < 6:
+        return None
+    sb = segs[k].get("subject_out") or segs[k].get("subject") or {}
+    try:
+        fx = (float(sb["x0"]) + float(sb["x1"])) / 2
+        fy = float(sb["y0"]) + 0.18 * (float(sb["y1"]) - float(sb["y0"]))
+    except (KeyError, TypeError, ValueError):
+        fx, fy = 0.5, 0.4
+    dur = float(segs[k]["dur"])
+    segs[k]["swarm"] = {"cards": pics, "count": int(cfg.get("count", min(150, 60 + 15 * dur))), "seed": k,
+                        "speed": float(cfg.get("speed", 1.1)), "face": [round(fx, 3), round(fy, 3)],
+                        "exit": bool(cfg.get("exit", True))}
+    return k
+
+
+def plan_stamp(segs: list[dict], shots: list[dict], style: dict) -> dict | None:
+    """The style's small mark held over the whole reel (text `stamp`): its text, or `year` = the year most of the
+    reel was filmed in."""
+    st = (style.get("text") or {}).get("stamp")
+    if not st:
+        return None
+    st = {"text": st} if isinstance(st, str) else dict(st)
+    text = str(st.get("text") or "year")
+    if text == "year":
+        by_id = {s["id"]: s for s in shots}
+        years = [str((by_id.get(g.get("shot_id")) or {}).get("created") or "")[:4] for g in segs]
+        years = [y for y in years if y.isdigit()]
+        if not years:
+            return None
+        text = max(set(years), key=years.count)
+    st["text"] = text
+    return {k: v for k, v in st.items() if k in ("text", "size", "x", "y", "color", "alpha", "font")}
 
 
 def fit_transition(e: dict, nxt: dict, name: str, tempo: float | None, beats: float | None = None,

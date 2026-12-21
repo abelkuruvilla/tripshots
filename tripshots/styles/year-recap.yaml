@@ -1,0 +1,39 @@
+name: year-recap
+description: The year-in-review trend. It opens on a long, held shot of you while a cloud of the trip's other pictures floats round you in depth, drifts towards the camera and rushes past it; then the year plays back as a quick montage in the order it was filmed, with a small year mark held in the middle of the frame the whole way through. Widescreen, soft vignette, warm film colour.
+direction: "A year (or a long trip) in review. The opening is a held shot of a person looking into the camera or laughing, at night or in soft light, with room round them for the swarm of pictures; then fast cuts through the trip in filming order: faces, places, small moments, each one short. No words on screen but the year."
+duration: {target: 15, min: 10, max: 22}
+frame: {aspect: "16:9", output: horizontal}
+cuts:
+  beats_per_cut: {calm: 2, medium: 1, intense: 1}
+  hook_beats: 12
+  min_shot_sec: 0.3
+  max_shot_sec: 1.2
+shots: {min_score: 6, ordering: chronological, max_per_source: 2, slowmo: false, stabilize: auto}
+layout: {landscape: auto, photo_motion: kenburns, photo_zoom: 1.08}
+story: {arc: "off", people_first: true}
+transitions:
+  palette:
+    calm: []
+    medium: []
+    intense: []
+  density: 0.0
+  at: sections
+grade: {look: portrait-film, strength: 0.7, ai: true}
+color: {saturation: 1.05, contrast: 1.04, brightness: 0.0, gamma: 1.0, warmth: 0.04, vignette: true, sharpen: 0.3}
+text:
+  preset: minimal
+  hook: {mode: "off"}
+  location: {mode: "off"}
+  cta: {mode: "off"}
+  stamp: {text: year, size: 36, y: 0.5, alpha: 1.0}
+caption: {tone: 'warm, looking back, first person', hashtags: 8}
+motion:
+  beat_punch: 0.0
+  shake_on_drop: false
+  freeze: false
+  rgb_split: 0.0
+  video_push: 0.03
+  swarm: {speed: 1.1, exit: true}
+panels: {use: 0.0}
+velocity: {use: 0.0}
+speed: {ramps: [], fast: 0.0, drop: "off", smooth: flow}

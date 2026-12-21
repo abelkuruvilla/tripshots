@@ -11,7 +11,7 @@ shows each item drawn on your own shots.
 | Text motions | `hfx.py` | how a line comes in: rise, pull focus, film title, spread, typewriter, handwritten, decode, stamp, slam |
 | Text looks | `typo.py` (`LOOKS`) | how the letters are drawn: neon, glow, outline (hollow), offset (a hard copy behind in the accent colour) |
 | Shot effects | `vfx.py` | an effect on one whole shot: glow, dream, light leak, old film (`dust`), VHS, black and white, duotone, chromatic edges, beat flicker, mirror, handheld drift, tilt-shift |
-| Signature moves | `fxlib.MOVES` | the big trend ideas, each first made as a style from reference reels: the photo wall (the grid cells round you fill with the trip's other places), grid lines, the backdrop swap (places or flat colours behind you, a new one on each beat), the silhouette flash, colour bloom (black and white into colour), the freeze-frame intro (the moment stops, you outlined in white like a sticker, the world grey), the clone trail (copies of you left where you stood on earlier beats), colour pop (you in colour, the rest black and white), spotlight (the lights go down round you), the camera roll opener (the phone's photo grid scrolls and one picture opens into the shot), the flash zoom (on the beats the picture snaps closer to the person's face in steps, a flash on each hit, following them as they move) |
+| Signature moves | `fxlib.MOVES` | the big trend ideas, each first made as a style from reference reels: the photo wall (the grid cells round you fill with the trip's other places), the memory swarm (the trip's pictures float round you in depth and rush past the camera), grid lines, the backdrop swap (places or flat colours behind you, a new one on each beat), the silhouette flash, colour bloom (black and white into colour), the freeze-frame intro (the moment stops, you outlined in white like a sticker, the world grey), the clone trail (copies of you left where you stood on earlier beats), colour pop (you in colour, the rest black and white), spotlight (the lights go down round you), the camera roll opener (the phone's photo grid scrolls and one picture opens into the shot), the flash zoom (on the beats the picture snaps closer to the person's face in steps, a flash on each hit, following them as they move) |
 | Page layouts | `pages.py` | the whole reel set on pages: the gallery print (each shot a photographic print on paper, a word or two above it, where and when in small captions under it) and the route split (each shot in a wide window, the place's name under it, the trip's route on a map below with a pin jumping to where it was filmed) |
 
 ### Where the trend moves come from
@@ -52,7 +52,7 @@ two, and up to two signature moves, with a reason for each one. TripShots checks
 - at most two shots get an effect (style `effects.max_shot_effects`);
 - a move only goes on a shot that can carry it, and the AI is told which those are. The photo wall needs a held
   shot of a person mid-reel; the backdrop swap needs a clip of a person big in frame, held for at least three beats;
-  the silhouette flash needs people; the freeze-frame intro, colour pop and spotlight need a person big in frame; the
+  the memory swarm needs a shot of a person, held at least 2 s, among the first three; the silhouette flash needs people; the freeze-frame intro, colour pop and spotlight need a person big in frame; the
   clone trail also needs a still camera; the camera roll opens the reel or a new place; the flash zoom needs two
   beats clear of the transitions and a person or one clear subject. The page layouts take the whole reel: an upright
   reel without letterbox bars and not made from a recipe, for the route footage from three places or more. At most two kinds of move
@@ -60,7 +60,7 @@ two, and up to two signature moves, with a reason for each one. TripShots checks
   isn't offered again.
 - the AI also sets each choice up for this reel, within limits: a transition's direction (push, whip, wipe, cube,
   film, tear, ...: `fxlib.TRANSITION_PARAMS`), and a move's settings (how many beats a freeze holds, how many clones,
-  how strong the colour pop or spotlight, how long the camera roll, the grid's size, the flash zoom's hits, how close it
+  how strong the colour pop or spotlight, how long the camera roll, how fast the swarm flies and how many pictures it has, the grid's size, the flash zoom's hits, how close it
   gets, its flash colour and whether it aims at the face or the whole person: `fxlib.MOVE_SETTINGS`). Values
   out of range are clipped, unknown ones dropped.
 

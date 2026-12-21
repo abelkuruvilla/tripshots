@@ -113,6 +113,10 @@ MOVES = {
     "photo_wall": ("medium", "a trip in one frame, a memory wall",
                    "one held shot of a person mid-reel: the grid cells round them fill with little pictures of the "
                    "trip's other places, hold, and clear (shots listed under photo_wall)"),
+    "memory_swarm": ("medium", "a year in review, nostalgic, 'everything I saw'",
+                     "a held shot of a person (the opening reads best) with a cloud of the trip's other pictures "
+                     "floating round them in depth, drifting towards the camera and rushing past it as the shot "
+                     "ends: a recap's intro (shots listed under swarm; settings speed 0.6-1.8, count 60-160)"),
     "grid_lines": ("calm", "design-led, editorial, warm",
                    "a fine grid of light lines over the whole reel; calm or warm diaries, and with the photo wall or "
                    "the cells transition"),
@@ -161,6 +165,7 @@ MOVES = {
 # what the director may set per move ("settings"): name -> (low, high) or choices; clipped into range
 MOVE_SETTINGS = {
     "grid_lines": {"cols": (6, 12), "alpha": (0.15, 0.45)},
+    "memory_swarm": {"speed": (0.6, 1.8), "count": (60, 160)},
     "colour_bloom": {"seconds": (0.3, 1.2)},
     "freeze_intro": {"beats": (1, 4), "outline": (True, False)},
     "clone_trail": {"copies": (2, 5)},
@@ -219,10 +224,14 @@ def eligible(plan: dict, style: dict, by_id: dict | None = None) -> dict[str, li
     tempo = float(plan.get("tempo") or 120) or 120
     beat = 60.0 / tempo
     every = beat if beat >= 0.3 else 2 * beat
-    free = [i for i, s in enumerate(segs) if not s.get("panel") and not s.get("backdrop") and not s.get("mosaic")]
+    free = [i for i, s in enumerate(segs) if not s.get("panel") and not s.get("backdrop") and not s.get("mosaic")
+            and not s.get("swarm")]
     out = {
         "photo_wall": [i + 1 for i in free if 0 < i < len(segs) - 1 and float(segs[i]["dur"]) >= 1.5
                        and segs[i].get("people")] if not motion.get("mosaic") else [],
+        # a held shot of a person among the first few, with no other move round them
+        "swarm": [i + 1 for i in free if i <= 2 and segs[i].get("people") and float(segs[i]["dur"]) >= 2.0
+                  and not segs[i].get("roll")] if not motion.get("swarm") else [],
         "backdrop": [i + 1 for i in free if segs[i].get("people") and segs[i].get("kind") == "video"
                      and float(segs[i]["dur"]) >= 3 * every and _subject_size(segs[i]) >= 0.03]
         if not motion.get("backdrop") else [],
@@ -450,11 +459,11 @@ def _check(raw: dict, plan: dict, cuts: list[dict], cfg: dict) -> dict:
             "summary": str(raw.get("summary") or "")[:200]}
 
 
-MOVE_SLOTS = {"photo_wall": "photo_wall", "backdrop_places": "backdrop", "backdrop_colour": "backdrop",
+MOVE_SLOTS = {"photo_wall": "photo_wall", "memory_swarm": "swarm", "backdrop_places": "backdrop", "backdrop_colour": "backdrop",
               "silhouette": "people", "colour_bloom": "colour_bloom", "grid_lines": None,
               "freeze_intro": "freeze", "clone_trail": "clone", "colour_pop": "isolate", "spotlight": "isolate",
               "camera_roll": "opener", "flash_zoom": "zoom", "gallery_print": "print", "route_split": "route"}
-MOVE_MAX_SHOTS = {"photo_wall": 1, "backdrop_places": 1, "backdrop_colour": 1, "silhouette": 3, "colour_bloom": 2,
+MOVE_MAX_SHOTS = {"photo_wall": 1, "memory_swarm": 1, "backdrop_places": 1, "backdrop_colour": 1, "silhouette": 3, "colour_bloom": 2,
                   "freeze_intro": 2, "clone_trail": 1, "colour_pop": 2, "spotlight": 1, "camera_roll": 1, "flash_zoom": 2}
 
 
@@ -562,7 +571,7 @@ def apply_choices(plan: dict, ch: dict, cfg: dict) -> list[str]:
 def apply_moves(plan: dict, moves: list[dict], shots: list[dict] | None) -> list[str]:
     """Put the chosen signature moves into the plan, with the planner's own code for each (planner.plan_mosaic,
     plan_backdrops) and the same segment keys a style that does them sets."""
-    from .planner import plan_backdrops, plan_mosaic, plan_roll
+    from .planner import plan_backdrops, plan_mosaic, plan_roll, plan_swarm
     segs = plan["segments"]
     tempo = float(plan.get("tempo") or 120) or 120
     beat = 60.0 / tempo
@@ -578,6 +587,13 @@ def apply_moves(plan: dict, moves: list[dict], shots: list[dict] | None) -> list
             k = plan_mosaic(segs, shots, {"motion": {"grid": {"cols": cols}}}, at=at[0])
             if k is not None:
                 done.append(f"move: photo wall on shot {k + 1}")
+        elif mid == "memory_swarm" and shots and at:
+            k = plan_swarm(segs, shots, {"motion": {"swarm": {k: v for k, v in st.items() if k == "speed"}}}, at=at[0])
+            if k is None:
+                continue
+            if st.get("count"):
+                segs[k]["swarm"]["count"] = int(st["count"])
+            done.append(f"move: memory swarm on shot {k + 1}")
         elif mid.startswith("backdrop") and shots:
             mode = "places" if mid == "backdrop_places" else "colour"
             got = plan_backdrops(segs, shots, {"motion": {"backdrop": mode}}, 60.0 / tempo, at=at)
@@ -710,10 +726,10 @@ def _zoompunch(seg: dict, plan: dict, st: dict) -> bool:
 
 
 # each move's segment key, and its name in the app
-SEG_KEYS = {"photo_wall": "mosaic", "backdrop_places": "backdrop", "backdrop_colour": "backdrop",
+SEG_KEYS = {"photo_wall": "mosaic", "memory_swarm": "swarm", "backdrop_places": "backdrop", "backdrop_colour": "backdrop",
             "silhouette": "silhouette", "colour_bloom": "colour_in", "freeze_intro": "pose", "clone_trail": "clones",
             "colour_pop": "isolate", "spotlight": "isolate", "camera_roll": "roll", "flash_zoom": "zoompunch"}
-MOVE_NAMES = {"photo_wall": "Photo wall", "backdrop_places": "Backdrop swap (places)",
+MOVE_NAMES = {"photo_wall": "Photo wall", "memory_swarm": "Memory swarm", "backdrop_places": "Backdrop swap (places)",
               "backdrop_colour": "Backdrop swap (colours)", "silhouette": "Silhouette flash",
               "colour_bloom": "Colour bloom", "freeze_intro": "Freeze-frame intro", "clone_trail": "Clone trail",
               "colour_pop": "Colour pop", "spotlight": "Spotlight", "camera_roll": "Camera roll",

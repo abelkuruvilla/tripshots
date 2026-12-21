@@ -76,3 +76,35 @@ def test_the_swarm_goes_on_an_early_held_shot_of_a_person_and_can_be_switched(tm
     assert plan["segments"][1]["swarm"]["count"] == 100 and fxlib.moves_on(plan["segments"][1]) == ["memory_swarm"]
     assert fxlib.remove_move(plan, 2, "memory_swarm") and "swarm" not in plan["segments"][1]
     assert fxlib.eligible(plan, {"motion": {"swarm": True}})["swarm"] == []   # the style does it already
+
+
+def test_chapter_titles_spread_across_the_middle_and_name_only_places_filmed():
+    from tripshots import chapters, framing, typo
+    framing.use_plan({"frame": {"aspect": "16:9", "canvas": [1920, 1080]}})
+    try:
+        assert [typo.chapter_layout(t) for t in ("HALF DOME", "OREGON", "GOLDEN GATE NATIONAL RECREATION AREA")] \
+            == ["spread", "word", "stack"]
+        el = typo.build_chapter("DAYS IN KALPA", "HIMACHAL", 1.0, 1.5, {"size": 100, "sub_size": 24})
+        main = [l for l in el.lines if l["role"] == "main"]
+        assert [l["text"] for l in main] == ["DAYS", "IN", "KALPA"] and el.anim == "cut" and el.exit == 0.0
+        assert main[0]["x"] < 400 and main[-1]["x"] > 1100                       # spread to both sides
+        assert not any(l["x"] < 960 < l["x"] + 50 for l in main)               # the middle stays open
+        assert typo.SAFE["left"] <= el.box[0] and el.box[2] <= typo.SAFE["right"]
+        assert abs(main[0]["y"] + main[0]["h"] / 2 - 540) < 40                  # on the middle line
+        word = typo.build_chapter("CALIFORNIA", None, 0, 1, {"size": 150})
+        assert word.box[3] < 540                                              # above the year stamp
+        frame = np.zeros((1080, 1920, 3), np.uint8)
+        assert el.draw(frame.copy(), 1.01).max() > 200 and el.draw(frame.copy(), 0.9).max() == 0   # cut on, no fade
+    finally:
+        framing.use_plan({})
+    segs = [{"dur": 3.0, "out_start": 0.0, "swarm": {}}] + [{"dur": 0.5, "out_start": 3.0 + 0.5 * i} for i in range(6)]
+    facts = [{"landmark": "Half Dome", "region": "California"},
+             {"place": "Tryon Corner, California", "region": "California"}, {"region": "California"},
+             {"landmark": "Half Dome", "region": "California"}, {"landmark": "Half Dome", "region": "California"},
+             {"landmark": "Half Dome", "region": "California"}, {"region": "Oregon"}]
+    got = chapters.overlays({"segments": segs}, facts, {"max": 3})
+    # the opening is left clear; Half Dome holds long enough to read (1.5 s); the map's small names aren't used;
+    # the region's run overlaps the landmark's, so the landmark names it; Oregon alone is too short
+    assert [(o["text"], o.get("sub")) for o in got] == [("HALF DOME", "CALIFORNIA")]
+    assert got[0]["start"] >= 4.0 and got[0]["chapter"] and got[0]["style"]["layout"] == "spread"
+    assert chapters.overlays({"segments": segs}, facts, {"max": 0}) == []

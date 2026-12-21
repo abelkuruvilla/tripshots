@@ -1,6 +1,6 @@
 name: year-recap
-description: The year-in-review trend. It opens on a long, held shot of you while a cloud of the trip's other pictures floats round you in depth, drifts towards the camera and rushes past it; then the year plays back as a quick montage in the order it was filmed, with a small year mark held in the middle of the frame the whole way through. Widescreen, soft vignette, warm film colour.
-direction: "A year (or a long trip) in review. The opening is a held shot of a person looking into the camera or laughing, at night or in soft light, with room round them for the swarm of pictures; then fast cuts through the trip in filming order: faces, places, small moments, each one short. No words on screen but the year."
+description: The year-in-review trend. It opens on a long, held shot of you while a cloud of the trip's other pictures floats round you in depth, drifts towards the camera and rushes past it; then the year plays back as a quick montage in the order it was filmed, with a small year mark held in the middle of the frame the whole way through, and each new place named across the middle of the frame. Widescreen, soft vignette, warm film colour.
+direction: "A year (or a long trip) in review. The opening is a held shot of a person looking into the camera or laughing, at night or in soft light, with room round them for the swarm of pictures; then fast cuts through the trip in filming order: faces, places, small moments, each one short. No words but the year and a few place names, each set across the middle of the frame as a chapter title."
 duration: {target: 15, min: 10, max: 22}
 frame: {aspect: "16:9", output: horizontal}
 cuts:
@@ -26,6 +26,7 @@ text:
   location: {mode: "off"}
   cta: {mode: "off"}
   stamp: {text: year, size: 36, y: 0.5, alpha: 1.0}
+  chapters: {mode: "on", max: 3, layout: auto, sub: "on"}
 caption: {tone: 'warm, looking back, first person', hashtags: 8}
 motion:
   beat_punch: 0.0

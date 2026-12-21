@@ -494,7 +494,10 @@ class TextTrack:
             el = self.built.get(k)
             if el is None:
                 subj = seg.get("subject_out")
-                if o["type"] == "location":
+                if o.get("chapter"):   # a recap's chapter title, set on the middle line (typo.build_chapter)
+                    from .typo import build_chapter
+                    el = build_chapter(o["text"], o.get("sub"), st, du, scaled(dict(o.get("style") or {})), frame)
+                elif o["type"] == "location":
                     main, sub = (o.get("main"), o.get("sub")) if o.get("main") else split_place(o["text"])
                     coords = o.get("coords") or format_coords(o.get("gps"))
                     el = None

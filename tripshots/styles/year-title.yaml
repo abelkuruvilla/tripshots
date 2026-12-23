@@ -1,0 +1,34 @@
+name: year-title
+description: Your year as a film's title sequence. Photos flick past like comic pages under a changing colour; you step into a line-up, cut out of one picture per place, with the place and month typed over your head; then a curtain of light opens inside a digit of the year, clips playing on its walls, and the camera flies out to show the year as a block of metal with your trip inside the hollow numbers, a second word swinging in beside it. Widescreen.
+direction: "A title sequence, not a montage: three drawn acts. It needs many good photos and clips of one person with their face to the camera, in different places. No words but the opening line, the places with their months, the year and the word beside it."
+duration: {target: 27, min: 18, max: 34}
+frame: {aspect: "16:9", output: horizontal}
+title_sequence:
+  word: RECAP          # beside the year; empty for the year alone
+  people: 9            # at most this many in the line-up
+  # year: "2026"       # else the year most of the footage was filmed in
+  # handle: your_name  # small under the title
+  # colors: {back: "#571a6b", back2: "#7a2f5a", ghost: "#c2185b", accent: "#35d39a", gold: "#ffc648", wash: ["#e0342c", "#d9802a", "#4f8f3a", "#2f7fb0"]}
+cuts:
+  beats_per_cut: {calm: 2, medium: 1, intense: 1}
+  hook_beats: 2
+  min_shot_sec: 0.3
+  max_shot_sec: 1.2
+shots: {min_score: 6, slowmo: false, stabilize: "off"}
+story: {arc: "off"}
+transitions:
+  palette: {calm: [], medium: [], intense: []}
+  density: 0.0
+grade: {look: cinematic-film, strength: 0.75, ai: false}   # (dozens of small clips: measured, not sent to the AI)
+color: {saturation: 1.05, contrast: 1.05, brightness: 0.0, gamma: 1.0, warmth: 0.0, vignette: false, sharpen: 0.2}
+text:
+  preset: bold
+  hook: {mode: ai, start: 0.1, duration: 2.6, position: lower}
+  location: {mode: "off"}
+  cta: {mode: "off"}
+caption: {tone: 'looking back on a year, first person, a little proud', hashtags: 8}
+motion: {beat_punch: 0.0, shake_on_drop: false, freeze: false, rgb_split: 0.0}
+effects: {use: "off"}
+panels: {use: 0.0}
+velocity: {use: 0.0}
+speed: {ramps: [], fast: 0.0, drop: "off", smooth: flow}

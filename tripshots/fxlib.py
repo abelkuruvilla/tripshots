@@ -39,6 +39,7 @@ TRANSITIONS = {
     "zoom_out": ("medium", "reveal", "pulling back to reveal the whole place"),
     "zoomblur": ("intense", "punchy, rushing", "on a drop or a big beat, into a hero shot"),
     "shake": ("intense", "impact, raw", "on a hard hit in the music, an action moment"),
+    "curtain": ("medium", "stage-like, a big reveal", "once: into the reel's main scene, after a pause"),
     "flash": ("intense", "punchy, bright", "on a drop; between two bright shots"),
     "rgb": ("intense", "edgy, glitchy", "a hit in an electronic song, night and city shots"),
     "glitch": ("intense", "edgy, digital", "electronic music, urban and night footage"),

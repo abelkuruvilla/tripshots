@@ -1066,8 +1066,61 @@ def _square(img: np.ndarray, size: int) -> np.ndarray:
                       interpolation=cv2.INTER_AREA)
 
 
+_TUBES: dict = {}
+
+
+def _tubes(w: int, seed: int) -> dict:
+    """The light curtain's tubes across a frame w wide: each column's colour, shading, and when its tube lights and
+    goes out (0..1 of the transition)."""
+    key = (w, seed)
+    if key not in _TUBES:
+        rng = np.random.default_rng(seed)
+        x, edges = 0.0, []
+        while x < 1:
+            d = float(rng.choice([0.012, 0.02, 0.034, 0.055], p=[0.25, 0.3, 0.3, 0.15]))
+            edges.append((x, min(1.0, x + d)))
+            x += d
+        stops = np.array([[230, 40, 150], [255, 95, 215], [150, 90, 245], [90, 120, 245], [40, 190, 200],
+                          [80, 240, 235], [215, 235, 240]], np.float32)
+        col, on, off = np.zeros((w, 3), np.float32), np.zeros(w, np.float32), np.ones(w, np.float32)
+        for a, b in edges:
+            i0, i1 = int(a * w), max(int(a * w) + 1, int(b * w))
+            u = (a + b) / 2 * (len(stops) - 1)
+            k = min(len(stops) - 2, int(u))
+            c = stops[k] * (1 - u + k) + stops[k + 1] * (u - k)
+            s = np.linspace(-1, 1, i1 - i0, dtype=np.float32)
+            col[i0:i1] = c * (0.42 + 0.58 * np.sqrt(np.clip(1 - s * s, 0, 1)))[:, None] * rng.uniform(0.72, 1.1)
+            on[i0:i1], off[i0:i1] = rng.uniform(0.0, 0.30), rng.uniform(0.62, 0.90)
+        if len(_TUBES) > 6:
+            _TUBES.clear()
+        _TUBES[key] = {"col": col, "on": on, "off": off}
+    return _TUBES[key]
+
+
+def t_curtain(a, b, p, seed: int = 4, **_):
+    """A curtain of coloured light tubes closes over the shot, tube by tube, and opens on the next one."""
+    h, w = a.shape[:2]
+    tb = _tubes(w, int(seed))
+
+    def ramp(x):
+        x = np.clip(x, 0, 1)
+        return x * x * (3 - 2 * x)
+    cov = ramp((p - tb["on"]) / 0.16) * (1 - ramp((p - tb["off"]) / 0.10))    # how lit each column's tube is
+    out = (b if p >= 0.5 else a).astype(np.float32)
+    if cov.max() <= 0.002:
+        return out.astype(np.uint8)
+    k = 1 - abs(2 * p - 1)
+    small = cv2.resize(b if p >= 0.5 else a, (w // 8, h // 8), interpolation=cv2.INTER_AREA)
+    lum = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_RGB2GRAY), (0, 0), 2.2).astype(np.float32) / 255
+    lum = cv2.resize(lum, (w, h), interpolation=cv2.INTER_LINEAR)       # the shot glimmers through the glass
+    glow = 0.30 + 0.62 * k + (0.62 - 0.45 * k) * lum
+    c = cov[None, :, None]
+    lit = tb["col"][None] * glow[..., None] + 46 * k * k
+    return np.clip(out * (1 - c * 0.94) + lit * c, 0, 255).astype(np.uint8)
+
+
 TRANSITIONS = {
-    "push": t_push, "wipe": t_wipe, "clock": t_clock, "pixel": t_pixel, "burn": t_burn, "zoomblur": t_zoomblur,
+    "curtain": t_curtain, "push": t_push, "wipe": t_wipe, "clock": t_clock, "pixel": t_pixel, "burn": t_burn, "zoomblur": t_zoomblur,
     "shake": t_shake, "flip": t_flip, "blinds": t_blinds, "rgb": t_rgb, "ripple": t_ripple, "stretch": t_stretch,
     "luma": t_luma, "film": t_film, "tear": t_tear, "cube": t_cube, "card": t_card, "dots": t_dots,
     "mirror": t_mirror, "polaroid": t_polaroid,
@@ -1092,7 +1145,7 @@ NATURAL = {"cut": 0.0, "dissolve": 0.5, "fade": 0.5, "dip": 0.5, "blur": 0.45, "
            "mirror": 0.9, "polaroid": 1.1,
            "push": 0.4, "wipe": 0.5, "clock": 0.6, "pixel": 0.4, "burn": 0.6, "zoomblur": 0.34, "shake": 0.26,
            "flip": 0.5, "blinds": 0.6, "rgb": 0.22, "ripple": 0.7, "stretch": 0.3, "luma": 0.7,
-           "film": 0.7, "tear": 0.6, "cube": 0.6, "card": 0.7, "dots": 0.6}
+           "film": 0.7, "curtain": 1.0, "tear": 0.6, "cube": 0.6, "card": 0.7, "dots": 0.6}
 
 
 def normalize(name: str | None) -> str | None:

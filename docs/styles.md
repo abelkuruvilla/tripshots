@@ -27,6 +27,7 @@ Ways to get a new style:
 | `shots.max_per_source` | 3 | Most shots from one clip |
 | `shots.place_variety` | 1.0 | Spread the reel over the trip's places: shots from a place already used are marked down. 0 = any place as often as it scores |
 | `shots.per_place` | 0 | 2 to 4: a montage told place by place, two to this many different shots of one place next to each other, places in filming order (only with `story.arc: off`; `year-recap` uses 3). 0 = off |
+| `title_sequence` | unset | the whole reel is a drawn title sequence instead of a montage (`year-title`): `word` beside the year (empty for none), `people` in the line-up at most (4-9), `year` (else the one most of the footage was filmed in), `handle` small under the title, `colors` {`back`, `back2`, `ghost`, `accent`, `gold`, `wash` (a list)} |
 | `shots.fresh` | 1.0 | How strongly shots that earlier reels already showed are marked down (a series from one trip doesn't repeat itself). 0 = ignore earlier reels; same as `make --fresh off` |
 | `shots.slowmo` | true | Play 48 fps+ footage at half speed in calm parts |
 | `layout.landscape` | `auto` | `auto`, `crop`, `pan`, `blur_fill` for landscape footage |

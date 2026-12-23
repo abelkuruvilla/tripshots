@@ -169,7 +169,7 @@ OPEN_TEXT_BY = 0.1    # the opening line is on screen by this (s)
 FLASH = 0.3 * 255     # brighter than the second around it by this much: a flash
 CUT_JUMP = 0.36 * 255  # brightness change across a hard cut that jars
 INTENDED = ("flash", "leak", "glitch", "dip", "fade", "dissolve", "split", "vsplit", "iris", "slats", "stripes",
-            "diamond", "frame", "cells", "polaroid")  # (the paper shapes flash cream blocks on purpose)
+            "diamond", "frame", "cells", "polaroid", "curtain")  # (the paper shapes flash cream blocks on purpose)
 
 
 def picture_checks(video: Path, plan: dict) -> list[tuple]:

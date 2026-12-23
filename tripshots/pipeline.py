@@ -263,6 +263,7 @@ def make(inputs: list[Path], music: str | Path | None, style_name: str | None, o
     no_place = bool(no_location or os.environ.get("TRIPSHOTS_NO_LOCATION") == "1")
     if no_place:
         style["text"]["location"]["mode"] = "off"
+        style["_no_place"] = True
     music, mmeta = resolve_music(music, cookies)  # download first: fails fast on a bad link
     if music_start is not None:
         style["music"]["window"] = float(music_start)
@@ -421,6 +422,9 @@ def make(inputs: list[Path], music: str | Path | None, style_name: str | None, o
             first = plan["segments"][0]
             h_start = 0.1
             h_dur = round(max(2.0, min(3.2, first["out_start"] + first["dur"] + 1.0)) - h_start, 3)
+        first = plan["segments"][0]
+        if first.get("scene"):   # a title sequence: the line stays up while the photos flick past
+            h_dur = round(max(h_dur, float(first["dur"]) - h_start - 0.05), 3)
         plan["overlays"].append({"type": "hook", "text": hook_text, "start": h_start, "duration": h_dur})
         style["text"]["hook"]["mode"] = "on"
         plan["text"] = style["text"]

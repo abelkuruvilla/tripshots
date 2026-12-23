@@ -339,6 +339,8 @@ Timeline (times snap to frames; later text moves with the cut):
   {"op":"freeze","segment":3,"at":0.8,"dur":1.0}  (hold that frame, cut in there)  {"op":"reverse","segment":3,"on":true}
 Effects (list_effects): {"op":"effect","segment":3,"id":"glow","amount":0.5} (id null removes)
   {"op":"auto_effects"}  the effects director picks transitions, text motion/looks and shot effects again
+  {"op":"scene","segment":2,"person":3,"name":"Kyoto","when":"May 2026"|"remove":true}  a year-title reel's line-up
+  {"op":"scene","segment":3,"word":"RECAP","handle":"name","year":"2026","colors":{"accent":"#35d39a"}}  its 3D title
   {"op":"page","kind":"print"|"route"|"off","paper":"white"|"cream"|"black","theme":"light"|"dark"}  every shot on a page
   {"op":"page","segment":3,"title":"The Coast","left":"Big Sur","right":"October 2026","label":"..."}  one page's words
   {"op":"log","segment":3|"all","profile":"apple_log"|"dlog"|"slog3"|"vlog"|"flog"|"flog2"|"clog3"|"auto"|null}  flat log footage made normal

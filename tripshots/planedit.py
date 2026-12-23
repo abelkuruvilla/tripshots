@@ -67,6 +67,12 @@ The person stays, the world changes (a video shot with a person in it):
                                                         ("colour": flat colours from the shot; "off": none)
   {"op": "swarm", "segment": 1, "on": true}         the trip's pictures flying round the person in depth
                                                         (the memory swarm; "speed" 0.6-1.8, "count" 60-160)
+
+A title sequence (style year-title; its slots are drawn scenes):
+  {"op": "scene", "segment": 2, "person": 3, "name": "Kyoto", "when": "May 2026"}   a label of the line-up
+  {"op": "scene", "segment": 2, "person": 3, "remove": true}                        that person steps out
+  {"op": "scene", "segment": 3, "word": "RECAP", "handle": "name", "year": "2026"}  the 3D title
+  {"op": "scene", "segment": 3, "colors": {"accent": "#35d39a"}}    back, back2, ghost, accent, gold, wash (a list)
 """
 from __future__ import annotations
 
@@ -1057,6 +1063,15 @@ def apply(plan_path: Path, edits: list[dict], undo: bool = True) -> dict:
                     sw["count"] = int(max(60, min(160, int(ed["count"]))))
                 segs[i]["swarm"] = sw
                 done.append(f"slot {i + 1}: the trip's pictures fly round it")
+        elif op == "scene":   # a drawn scene's words, people and colours (titleseq.py)
+            i = _slot(plan, ed["segment"])
+            if not segs[i].get("scene"):
+                raise ReelError(f"slot {i + 1} isn't a drawn scene (those come with the year-title style)")
+            from .titleseq import edit as edit_scene
+            try:
+                done.append(f"slot {i + 1}: " + edit_scene(segs[i], ed))
+            except (ValueError, TypeError) as e:
+                raise ReelError(str(e))
         elif op == "music":
             m = plan.setdefault("music", {})
             if "start" in ed:

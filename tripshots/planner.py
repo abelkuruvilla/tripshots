@@ -412,6 +412,8 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
     target = clamp(target, style["duration"]["min"], style["duration"]["max"])
     from .framing import band_height, canvas_for, picture_aspect, set_canvas, set_frame
     fcfg = style.get("frame") or {}
+    if style.get("title_sequence") and str(fcfg.get("output") or "").lower() == "vertical":
+        fcfg = style["frame"] = {**fcfg, "aspect": "9:16"}   # a drawn sequence fills an upright file, no band
     canvas = set_canvas(canvas_for(fcfg))  # a wide picture gets a horizontal file, not black bars in an upright one
     ar = set_frame(picture_aspect(fcfg))
     letterbox = ar > 1.0
@@ -424,6 +426,10 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
             style["panels"]["kinds"] = [k for k in kinds if _strips(k)]
         style.setdefault("popout", {})["use"] = 0.0
     grid = cut_grid(music, style, target)
+    if style.get("title_sequence"):   # the whole reel is a drawn sequence (titleseq.py), not a montage
+        from . import titleseq
+        return _as_plan(titleseq.build(shots, grid, style, canvas, bool(style.get("_no_place"))), shots, grid, style,
+                        music_path, ar, canvas)
     segs = grid["segments"]
     st = style.get("story") or {}
     arc = str(st.get("arc", "on")).lower() not in ("off", "false", "0", "none")
@@ -580,6 +586,17 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
         story.restrain_transitions(out)
     if not (style.get("transitions") or {}).get("order"):  # (a reveal on every cut: the camera's whips stay inside)
         use_incam(out, {s["id"]: s for s in shots}, style)
+    return _as_plan(out, shots, grid, style, music_path, ar, canvas)
+
+
+def _as_plan(out: list[dict], shots: list[dict], grid: dict, style: dict, music_path: str | None, ar: float,
+             canvas) -> dict:
+    """The plan around a reel's segments."""
+    from .framing import band_height, picture_aspect
+    fcfg = style.get("frame") or {}
+    st = style.get("story") or {}
+    arc = str(st.get("arc", "on")).lower() not in ("off", "false", "0", "none")
+    fmt = str(st.get("format") or "montage")
     return {
         "version": 1, "style": style["name"], "duration": grid["duration"], "tempo": round(grid["tempo"], 1),
         "music": {"path": music_path, "start": grid["music_start"], "fade_out": style["music"].get("fade_out", 0.8)},
@@ -599,7 +616,7 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
                       "canvas": list(canvas),
                       **({"band": band_height(ar)} if band_height(ar) < canvas[1] else {}),
                       **({"rotate": 90} if str(fcfg.get("output") or "").lower() == "sideways" else {})}}
-           if letterbox or tuple(canvas) != (OUT_W, OUT_H) else {}),
+           if ar > 1.0 or tuple(canvas) != (OUT_W, OUT_H) else {}),
     }
 
 

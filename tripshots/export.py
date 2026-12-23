@@ -43,7 +43,9 @@ def events(plan: dict) -> list[dict]:
         still = c.get("kind") == "photo"
         src_in = 0.0 if still else float(c.get("in", 0))
         notes = []
-        if s.get("panel"):
+        if s.get("scene"):
+            notes.append(f"drawn scene ({s.get('note')}): take it from the finished reel; its first shot is shown")
+        elif s.get("panel"):
             notes.append(f"split screen {s['panel']} with {len(s.get('clips') or [])} clips; first clip shown")
         if s.get("trans_out"):
             notes.append(f"tripshots transition out: {s['trans_out']}")

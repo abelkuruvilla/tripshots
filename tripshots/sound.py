@@ -506,6 +506,8 @@ def build_cues(plan: dict, text_events: list[dict] | None = None) -> list[dict]:
         cut = segs[i + 1]["out_start"]
         if tr == "whip" or tr in big:
             add(cut, "whoosh_big" if tr in big else "whoosh", f"{tr} transition")
+        elif tr == "curtain":
+            add(cut, "whoosh_big", "curtain of light")
         elif tr == "flash":
             add(cut, "shutter", "flash cut")
         elif tr == "glitch":
@@ -523,6 +525,12 @@ def build_cues(plan: dict, text_events: list[dict] | None = None) -> list[dict]:
                 add(h, "whoosh", f"{s['ramp']} speed ramp")
             elif s["ramp"] == "rush" and i + 1 < len(segs) and not s.get("trans_out"):
                 add(segs[i + 1]["out_start"], "whoosh", "speeds up into the cut", gain=-2)
+        if mk := (s.get("scene") or {}).get("marks"):   # the 3D year: out of the digit, the second word, the lock
+            k = float(s["dur"]) / float(s["scene"]["dur"])
+            add(s["out_start"] + k * mk["out"], "whoosh", "out of the digit", gain=-3)
+            if s["scene"].get("word"):
+                add(s["out_start"] + k * mk["word"], "whoosh", "the second word swings in", gain=-2)
+            add(s["out_start"] + k * mk["lock"], "impact", "the title locks")
         if s.get("rgb") and i > 0:
             add(s["out_start"], "glitch", "colour-split cut", gain=-3)
         if s.get("pose"):   # the freeze-frame intro: a camera click as the moment stops

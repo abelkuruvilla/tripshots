@@ -834,17 +834,58 @@ def pip_file(p: dict, work: Path, color: dict) -> tuple[Path, int]:
     key = short_hash(repr(sorted((k, str(v)) for k, v in p.items() if k not in ("x", "y", "start", "id")))
                      + f"{w}x{h}{n}" + repr(color) + RENDER_VERSION, 14)
     f = work / "segments" / f"pip_{key}.mp4"
-    if not f.exists():
-        f.parent.mkdir(parents=True, exist_ok=True)
-        tmp = f.with_name(f.stem + ".part.mp4")
-        e = {**p, "layout": "fill", "speed": float(p.get("speed", 1.0))}
-        if p.get("kind") == "video":
-            render_video_seg(e, n / OUT_FPS, color, tmp, size=(w, h))
-        else:
-            render_photo_seg({**e, "layout": "kenburns", "kb": p.get("kb", "in")}, n / OUT_FPS, color, 1.06, tmp,
-                             size=(w, h))
-        tmp.replace(f)
+    _small_clip({**p, "layout": "fill"}, n, (w, h), f, color, 1.06)
     return f, n
+
+
+def _small_clip(e: dict, n: int, size: tuple[int, int], f: Path, color: dict, zoom: float) -> None:
+    """One shot as an n-frame clip of its own size, unless f is already there."""
+    if f.exists():
+        return
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_name(f.stem + ".part.mp4")
+    e = {**e, "speed": float(e.get("speed", 1.0))}
+    if e.get("kind") == "video":
+        render_video_seg(e, n / OUT_FPS, color, tmp, size=size)
+    else:
+        render_photo_seg({**e, "layout": "kenburns", "kb": e.get("kb", "in")}, n / OUT_FPS, color, zoom, tmp, size=size)
+    tmp.replace(f)
+
+
+def clip_file(e: dict, dur: float, size: tuple[int, int], work: Path, color: dict, zoom: float = 1.06) -> tuple[Path, int]:
+    """A shot rendered at any size for something drawn over or around it (a title sequence's walls), cached like a
+    segment. Returns (file, frames)."""
+    n = max(1, int(round(dur * OUT_FPS)))
+    key = short_hash(repr(sorted((k, str(v)) for k, v in e.items() if k not in ("score", "note", "static", "level")))
+                     + f"{size}{n}{zoom}" + repr(color) + RENDER_VERSION, 14)
+    f = work / "segments" / f"clip_{key}.mp4"
+    _small_clip(e, n, size, f, color, zoom)
+    return f, n
+
+
+def render_scene_seg(e: dict, length: float, lead: float, color: dict, out: Path, work: Path) -> None:
+    """A slot that is a drawn scene (titleseq.py), with its lead-in for the transition before it."""
+    from . import titleseq
+    n = _frames(length)
+    cmd = ffmpeg_base() + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{CANVAS.w}x{CANVAS.h}", "-r", str(OUT_FPS),
+                           "-i", "-", "-vf", "setsar=1,format=yuv420p"] + _enc() + [str(out)]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    log(f"  drawing the {e['scene']['kind']} scene ({n} frames)...")
+    try:
+        for k, fr in enumerate(titleseq.frames(e, [k / OUT_FPS - lead for k in range(n)], CANVAS.size, color, work, lead)):
+            proc.stdin.write(np.ascontiguousarray(fr).tobytes())
+            if k and k % 120 == 0:
+                log(f"    {k}/{n}")
+        proc.stdin.close()
+    except BrokenPipeError:
+        pass
+    except BaseException:
+        proc.kill()
+        raise
+    err = proc.stderr.read().decode(errors="ignore")
+    proc.wait()
+    if proc.returncode != 0:
+        raise ReelError(f"scene render failed: {err[-400:]}")
 
 
 class Pips:
@@ -996,6 +1037,10 @@ def still(plan: dict, t: float, out: Path, raw: bool = False, mask: str | None =
                 frame = np.frombuffer(buf[: w * h * 3], np.uint8).reshape(h, w, 3)
         except (subprocess.TimeoutExpired, ValueError):
             frame = None
+    if frame is None and seg.get("scene"):   # a drawn scene not rendered yet
+        from .titleseq import preview
+        w2, h2 = CANVAS.w // 2, CANVAS.h // 2
+        frame = cv2.resize(preview(plan, seg, [t - seg["out_start"]], (w2, h2))[0], CANVAS.size)
     if frame is None:  # not rendered yet: the shot's thumbnail, filling the frame
         frame = np.zeros((CANVAS.h, CANVAS.w, 3), np.uint8)
         if seg.get("thumb") and Path(seg["thumb"]).exists():
@@ -1111,7 +1156,9 @@ def _render(plan: dict, out_path: Path, work: Path, workers: int = 2, native_tex
         def do(job):
             e2, length, f, lead = job
             tmp = f.with_name(f.stem + ".part.mp4")
-            if e2.get("panel"):
+            if e2.get("scene"):
+                render_scene_seg(e2, length, lead, color, tmp, work)
+            elif e2.get("panel"):
                 render_panel_seg(e2, length, lead, color, zoom, tmp, seg_dir)
             elif e2["kind"] == "video" and retime.needs_retime(e2, e2.get("fps")):
                 render_retimed_seg(e2, length, color, tmp, lead)
@@ -1177,6 +1224,8 @@ def _render(plan: dict, out_path: Path, work: Path, workers: int = 2, native_tex
         def shot_frame(i: int, n: int) -> np.ndarray:
             local = n - (start_f[i] - lead_f[i])
             fr = readers[i].frame(local)
+            if segs[i].get("scene"):   # a drawn scene has its own camera
+                return fr
             if segs[i].get("page") and plan.get("page"):  # a page stays still: its words (and map) lie over it
                 return pages.lay(fr, pages.furniture(plan, segs[i]))
             if i in masks:   # the shot's colour layers (secondary grading), once per source frame

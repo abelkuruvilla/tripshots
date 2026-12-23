@@ -7,7 +7,7 @@ shows each item drawn on your own shots.
 
 | Part | Where it lives | What it is |
 |---|---|---|
-| Transitions | `motion.py` | 38 ways from one shot into the next: soft (dissolve, light-led `luma`, light leak, ripple), graphic (push, wipe, clock, blinds, card flip, paper shapes, reveals, halftone `dots`), trend (`film` strip roll, paper `tear`, 3D `cube`, reel `card` flick), punchy (zoom blur, shake, flash, RGB split, glitch, pixels, stretch) |
+| Transitions | `motion.py` | 39 ways from one shot into the next: soft (dissolve, light-led `luma`, light leak, ripple), graphic (push, wipe, clock, blinds, card flip, paper shapes, reveals, halftone `dots`), trend (`film` strip roll, paper `tear`, 3D `cube`, reel `card` flick), punchy (zoom blur, shake, flash, RGB split, glitch, pixels, stretch) |
 | Text motions | `hfx.py` | how a line comes in: rise, pull focus, film title, spread, typewriter, handwritten, decode, stamp, slam |
 | Text looks | `typo.py` (`LOOKS`) | how the letters are drawn: neon, glow, outline (hollow), offset (a hard copy behind in the accent colour) |
 | Shot effects | `vfx.py` | an effect on one whole shot: glow, dream, light leak, old film (`dust`), VHS, black and white, duotone, chromatic edges, beat flicker, mirror, handheld drift, tilt-shift |

@@ -196,9 +196,38 @@ def used_frame(seg: dict, shot: dict) -> str:
         return thumb
 
 
+def _scene_board(plan: dict, out: Path) -> Path:
+    """The storyboard of a title sequence: each drawn scene at six moments (titleseq.preview)."""
+    from .framing import use_plan
+    from .config import CANVAS
+    from .titleseq import preview
+    use_plan(plan)
+    cols, k = 6, (360 if CANVAS.horizontal else 220) / CANVAS.w
+    tw, th = int(CANVAS.w * k), int(CANVAS.h * k)
+    segs = plan["segments"]
+    img = Image.new("RGB", (cols * (tw + 8) + 8, len(segs) * (th + 44) + 64), (24, 24, 24))
+    d = ImageDraw.Draw(img)
+    texts = " · ".join(f"\"{o['text']}\"" for o in plan.get("overlays", []))
+    d.text((10, 14), f"{plan['style']} · {plan['duration']:.1f}s · {len(segs)} scenes  {texts}"[:110],
+           font=load_font(26, "bold"), fill=(255, 255, 255))
+    for i, s in enumerate(segs):
+        y = 56 + i * (th + 44)
+        dur = float(s["dur"])
+        d.text((10, y), f"#{i + 1} {s['out_start']:.1f}-{s['out_start'] + dur:.1f}s  {s.get('note') or ''}",
+               font=load_font(17, "bold"), fill=(255, 214, 0))
+        times = [dur * (j + 0.5) / cols for j in range(cols - 1)] + [dur - 0.4]
+        size = (CANVAS.w // 2, CANVAS.h // 2)
+        for j, fr in enumerate(preview(plan, s, times, size) if s.get("scene") else []):
+            img.paste(Image.fromarray(fr).resize((tw, th)), (8 + j * (tw + 8), y + 26))
+    img.save(out, "JPEG", quality=88)
+    return out
+
+
 def storyboard(plan: dict, shots_by_id: dict, out: Path) -> Path:
     from concurrent.futures import ThreadPoolExecutor
     segs = plan["segments"]
+    if any(s.get("scene") for s in segs):
+        return _scene_board(plan, out)
     with ThreadPoolExecutor(4) as ex:  # what each cut really shows, not just the shot's best frame
         stills = list(ex.map(lambda s: used_frame(s, shots_by_id.get(s["shot_id"], {})), segs))
     cols = 8

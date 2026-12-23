@@ -274,7 +274,7 @@
               <div class="row">
                 <button class="btn sm" onclick={() => terminal("claude-token")} disabled={P("claude-cli").state === "missing"}><Icon name="terminal" size={14} /> Make a token</button>
                 <input type="password" placeholder={P("claude-cli").token ? "Token saved. Type to replace" : "Paste the token"} bind:value={keys.token} aria-label="Claude token" />
-                <button class="btn sm" onclick={() => saveKey("CLAUDE_CODE_OAUTH_TOKEN", "token")} disabled={!keys.token.trim()}>Save</button>
+                <button class="btn sm" onclick={() => saveKey("CLAUDE_CODE_OAUTH_TOKEN", "token")} disabled={!keys.token?.trim()}>Save</button>
                 {#if P("claude-cli").token}<button class="btn sm ghost" onclick={() => removeKey("CLAUDE_CODE_OAUTH_TOKEN")}>Remove</button>{/if}
               </div>
             </details>

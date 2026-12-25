@@ -1,5 +1,8 @@
 import asyncio
 import json
+import subprocess
+import sys
+import threading
 
 from tripshots import jobs
 
@@ -22,6 +25,26 @@ def test_mcp_status_runs():
     from tripshots import mcp_server
     out = json.loads(asyncio.run(mcp_server.status()))
     assert "footage_folders" in out and "people" in out
+
+
+def test_mcp_server_starts_and_answers_initialize():
+    """The real command over stdio: importing the module alone misses a crash in main()."""
+    p = subprocess.Popen([sys.executable, "-m", "tripshots", "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True)
+    stop = threading.Timer(60, p.kill)   # a server that never answers fails the test instead of hanging it
+    stop.start()
+    try:
+        p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "0"}}}) + "\n")
+        p.stdin.flush()
+        line = p.stdout.readline()
+    finally:
+        stop.cancel()
+        p.kill()
+        err = p.communicate()[1]
+    assert line, err
+    r = json.loads(line)
+    assert r["id"] == 1 and r["result"]["serverInfo"]["name"] and "tools" in r["result"]["capabilities"]
 
 
 def test_ask_always_has_a_sound_when_a_learned_style_has_reference_reels(monkeypatch):

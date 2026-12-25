@@ -176,6 +176,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **Loudness:** a peaky song that the limiter held down is lifted into its remaining headroom, so the master lands at -14 LUFS instead of around -16.
 
 ### Fixed
+- **Talking in a clip was often missed, or taken for music.** Higher voices stay voiced nearly all the way through a sentence, which TripShots read as held notes, so a clip with someone talking could be used as background sound. It now also listens for the swing between vowels and consonants. Clips already analysed only have their sound measured again, the next time they are used.
 - **The AI settings opened on a fresh install.** With no AI set up yet, the AI section of Settings showed a spinner that never ended, so there was no way to connect one in the app (since 0.1.2). It now lists every AI with its steps.
 - `learn` could save a style (and its colour look) under the name of its references' camera easing, such as `linear`, instead of the name it was given.
 - **Choose effects with AI shows what it did.** It now lists the changes (each transition, effect and move) with a Why and a **Preview** button, since transitions and moves only show in motion; shots carrying a signature move are marked on the timeline; a selected shot's panel shows its move with **Remove** (plan edit `remove_move`); and **Effects for the whole reel** stays at the bottom of the panel when a shot is selected, instead of disappearing.

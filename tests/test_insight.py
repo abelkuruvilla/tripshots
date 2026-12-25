@@ -52,15 +52,62 @@ def test_motion_at_the_start_loops_and_sound(tmp_path):
     assert insight.loop_match(st) > 0.95
     tone, noise = insight.audio(mv), insight.audio(st)
     assert tone["music"] > 0.5 and noise["music"] < 0.2 and noise["speech"] < 0.2
-    if shutil.which("say"):   # macOS: a spoken sentence
-        aiff = tmp_path / "s.aiff"
-        import subprocess
-        subprocess.run(["say", "-o", str(aiff), "We drove up the coast and stopped at every viewpoint we could find "
-                        "before the fog came back in."], check=True)
-        talk = tmp_path / "talk.mp4"
-        ff("-i", aiff, "-f", "lavfi", "-i", "color=black:s=64x64:d=6", "-shortest", "-c:v", "libx264", "-c:a", "aac", talk)
-        sp = insight.audio({"kind": "video", "src": str(talk), "t0": 0, "t1": 5})
-        assert sp["speech"] > 0.5 and sp["music"] < 0.3
+
+
+def _wav(path, x):
+    import soundfile
+    soundfile.write(path, (x / np.abs(x).max() * 0.5).astype(np.float32), insight.SR)
+    return {"kind": "video", "src": str(path), "t0": 0.0, "t1": 5.0}
+
+
+@needs_ffmpeg
+def test_a_high_voice_is_speech_and_a_drum_beat_is_not(tmp_path):
+    """A voice around 200 Hz stays voiced nearly all the way through, which used to read as music."""
+    rng, sr = np.random.default_rng(1), insight.SR
+    t = np.arange(5 * sr) / sr
+    pitch = 2 * np.pi * np.cumsum(205 + 25 * np.sin(2 * np.pi * 0.7 * t)) / sr
+    vowels = sum(np.sin(k * pitch) / k for k in range(1, 18))
+    beat = t * 4.5                                        # syllables a second
+    syllable = np.clip(np.sin(np.pi * (beat % 1)), 0, 1) ** 1.5 * (0.7 + 0.3 * rng.random(24)[beat.astype(int)])
+    hiss = np.diff(rng.standard_normal(len(t) + 4), n=4) * (beat % 1 > 0.8)
+    pause = (t % 1.9) < 1.6                               # a breath between phrases
+    talk = insight.audio(_wav(tmp_path / "talk.wav", pause * (vowels * syllable + 0.1 * hiss)
+                              + 1e-3 * rng.standard_normal(len(t))))
+    assert talk["speech"] > 0.6 and talk["music"] < 0.3
+    kick = np.sin(2 * np.pi * 55 * t) * np.exp(-12 * (t % 0.5))
+    hats = 0.3 * rng.standard_normal(len(t)) * np.exp(-60 * ((t + 0.25) % 0.5))
+    assert insight.audio(_wav(tmp_path / "beat.wav", kick + hats))["speech"] < 0.2
+
+
+@needs_ffmpeg
+@pytest.mark.skipif(not shutil.which("say"), reason="macOS voices")
+@pytest.mark.parametrize("voice", [None, "Samantha", "Daniel", "Karen"])
+def test_spoken_sentences_are_speech(tmp_path, voice):
+    import subprocess
+    if voice and voice not in subprocess.run(["say", "-v", "?"], capture_output=True, text=True).stdout:
+        pytest.skip(f"{voice} isn't installed")
+    aiff, talk = tmp_path / "s.aiff", tmp_path / "talk.mp4"
+    subprocess.run(["say", *(["-v", voice] if voice else []), "-o", str(aiff),
+                    "We drove up the coast and stopped at every viewpoint we could find before the fog came back in."],
+                   check=True)
+    ff("-i", aiff, "-f", "lavfi", "-i", "color=black:s=64x64:d=6", "-shortest", "-c:v", "libx264", "-c:a", "aac", talk)
+    sp = insight.audio({"kind": "video", "src": str(talk), "t0": 0, "t1": 5})
+    assert sp["speech"] > 0.5 and sp["music"] < 0.3
+
+
+def test_only_the_sound_is_measured_again_when_its_estimate_improves(tmp_path, monkeypatch):
+    s = _shot(tmp_path, "S050", kind="video")
+    lib.put_analysis(insight._key(s), insight.VERSION,
+                     {"v": insight.VERSION, "deep": True, "loop": 0.7,
+                      "audio": {"db": -20, "speech": 0.0, "music": 0.6}})
+    heard = []
+    monkeypatch.setattr(insight, "measure", lambda *a, **k: pytest.fail("everything was measured again"))
+    monkeypatch.setattr(insight, "audio", lambda shot: heard.append(1) or {"db": -20, "speech": 0.9, "music": 0.0})
+    for _ in range(2):
+        fresh = _shot(tmp_path, "S050", kind="video")
+        assert insight.attach([fresh], quiet=True) == 0
+        assert fresh["insight"]["audio"]["speech"] == 0.9 and fresh["insight"]["loop"] == 0.7
+    assert len(heard) == 1
 
 
 def _shot(tmp_path, sid="S001", kind="photo"):

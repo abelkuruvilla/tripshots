@@ -31,6 +31,7 @@ from . import library as lib
 from .util import ffmpeg_base, log
 
 VERSION = 1
+AUDIO_VERSION = 2   # the sound estimates alone: a stored shot with older ones has only its sound measured again
 STRIPS = lib.LIB_DIR / "strips"
 
 
@@ -282,9 +283,17 @@ def audio(shot: dict) -> dict | None:
     m = np.abs(np.fft.rfft(env * np.hanning(len(env))))
     mf = np.fft.rfftfreq(len(env), hop / SR)
     syll = float(m[(mf >= 3) & (mf <= 8)].sum() / (m[(mf > 0.5) & (mf <= 25)].sum() + 1e-9))
+    # talking swings between vowels (low, 100-1000 Hz) and consonants (hiss, above 3500 Hz). Higher voices stay
+    # voiced nearly all the way through, so they rarely `switch`, but they swing just as far
+    low = np.log(spec[:, (freqs >= 100) & (freqs < 1000)].sum(1) + 1e-9)
+    hiss = np.log(spec[:, freqs >= 3500].sum(1) + 1e-9) - low
+    swing = float(np.percentile(hiss, 95) - np.percentile(hiss, 20))
     clip = lambda v: max(0.0, min(1.0, v))
-    speech = clip((syll - 0.33) * 6) * clip((depth - 3) / 3) * clip((switch - 0.05) * 12)
-    music = clip((tonal - 0.4) * 2) * clip((held - 0.5) * 3) * clip(1 - switch * 6)
+    gaps = clip((depth - 3) / 3)
+    pitched = clip((tonal - 0.05) * 10)                   # a kick and hi-hats swing too, but nobody's voice is in them
+    speech = max(clip((syll - 0.33) * 6) * gaps * clip((switch - 0.05) * 12),
+                 clip((syll - 0.25) * 8) * gaps * pitched * clip((swing - 6) / 2))
+    music = clip((tonal - 0.4) * 2) * clip((held - 0.5) * 3) * clip(1 - switch * 6) * (1 - speech)
     return {"db": round(db, 1), "speech": round(speech, 2), "music": round(music, 2)}
 
 
@@ -319,6 +328,7 @@ def measure(shot: dict, deep: bool = True) -> dict:
         out["open_motion"] = open_motion(shot)
         out["loop"] = loop_match(shot)
         out["audio"] = audio(shot)
+        out["audio_v"] = AUDIO_VERSION
         out["deep"] = True
     return out
 
@@ -341,14 +351,30 @@ def load(shots: list[dict]) -> int:
 def attach(shots: list[dict], deep: set | None = None, workers: int = 4, quiet: bool = False) -> int:
     """Put each shot's measurements on it (s["insight"]), measuring only what isn't stored yet. `deep`: ids of
     the shots whose video and sound to measure as well (None = all of them). Returns how many were measured."""
-    todo = []
+    todo, stale = [], []
     for s in shots:
         want_deep = s.get("kind") == "video" and (deep is None or s["id"] in deep)
         got = lib.get_analysis(_key(s), VERSION)
         if got and (got.get("deep") or not want_deep):
             s["insight"] = got
+            old_ears = got.get("audio") and got.get("audio_v", 1) < AUDIO_VERSION
+            if want_deep and old_ears and Path(str(s.get("src"))).exists():
+                stale.append(s)
         else:
             todo.append((s, want_deep))
+
+    def hear(s):
+        try:
+            m = {**s["insight"], "audio": audio(s) or s["insight"]["audio"], "audio_v": AUDIO_VERSION}
+        except Exception:   # keep the older estimate
+            return
+        lib.put_analysis(_key(s), VERSION, m)
+        s["insight"] = m
+    if stale:
+        if not quiet:
+            log(f"insight: listening again to {len(stale)} clip(s) for speech")
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            list(ex.map(hear, stale))
     if not todo:
         return 0
     if not quiet:

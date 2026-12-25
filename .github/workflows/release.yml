@@ -46,7 +46,7 @@ jobs:
         name: the version is the tag
         run: |
           V="${TAG#v}"
-          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::tag $TAG isn't vMAJOR.MINOR.PATCH"; exit 1; }
+          echo "$V" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || { echo "::error::tag $TAG isn't vMAJOR.MINOR.PATCH (numbers without leading zeros, e.g. v0.1.1)"; exit 1; }
           echo "version=$V" >> "$GITHUB_OUTPUT"
       - name: signing key is set up
         env:

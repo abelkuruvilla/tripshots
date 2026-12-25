@@ -22,6 +22,8 @@ FILES = {
     "tripshots/__init__.py": (r'__version__ = "[^"]+"', '__version__ = "{v}"'),
     "desktop/src-tauri/Cargo.toml": (r'(?m)^version = "[^"]+"', 'version = "{v}"'),
 }
+# MAJOR.MINOR.PATCH without leading zeros: the app's updater and Tauri refuse anything else (0.1.01 is not 0.1.1)
+SEMVER = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
 JSON = ("desktop/package.json", "desktop/src-tauri/tauri.conf.json")
 
 
@@ -46,7 +48,7 @@ def main(argv: list[str]) -> int:
             print(f"--telemetry needs an https address, got {telemetry!r}")
             return 2
     args = [a for a in argv if a != "--check"]
-    if len(args) != 1 or not re.fullmatch(r"\d+\.\d+\.\d+", args[0].lstrip("v")):
+    if len(args) != 1 or not re.fullmatch(SEMVER, args[0].lstrip("v")):
         print(__doc__)
         return 2
     v = args[0].lstrip("v")

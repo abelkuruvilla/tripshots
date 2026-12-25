@@ -163,7 +163,7 @@ def bucket(secs: float) -> int:
     return next((b for b in SECS if secs <= b), SECS[-1])
 
 
-def record(name: str, **props) -> bool:
+def record(name: str, /, **props) -> bool:   # positional-only: `feature` has a property called name
     if not enabled():
         return False
     p = clean_props(name, props)

@@ -176,6 +176,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **Loudness:** a peaky song that the limiter held down is lifted into its remaining headroom, so the master lands at -14 LUFS instead of around -16.
 
 ### Fixed
+- **The MCP server starts again.** `tripshots mcp` stopped with `record() got multiple values for argument 'name'` before
+  answering anything, over stdio and HTTP, whether or not usage counts were on.
 - **Talking in a clip was often missed, or taken for music.** Higher voices stay voiced nearly all the way through a sentence, which TripShots read as held notes, so a clip with someone talking could be used as background sound. It now also listens for the swing between vowels and consonants. Clips already analysed only have their sound measured again, the next time they are used.
 - **The AI settings opened on a fresh install.** With no AI set up yet, the AI section of Settings showed a spinner that never ended, so there was no way to connect one in the app (since 0.1.2). It now lists every AI with its steps.
 - `learn` could save a style (and its colour look) under the name of its references' camera easing, such as `linear`, instead of the name it was given.

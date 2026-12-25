@@ -162,3 +162,15 @@ def test_command_line_counts_option_names_only(tel, monkeypatch):
     cmd = [e for e in evs if e["name"] == "command"][-1]
     assert cmd["props"]["cmd"] == "styles" and cmd["props"]["ok"] is True and cmd["props"]["via"] == "cli"
     assert "/Users" not in json.dumps(evs)
+
+
+def test_a_property_may_be_called_name(tel):
+    """`feature` carries a `name` of its own: it once clashed with record()'s argument and stopped `tripshots mcp`."""
+    from tripshots.server import telemetry_post
+    assert tm.record("feature", name="mcp_start", kind="stdio") is False   # no yes yet: quiet, and no error
+    tm.set_consent(True)
+    assert tm.record("feature", name="mcp_start", kind="stdio")
+    assert telemetry_post({"events": [{"name": "feature", "props": {"name": "x", "kind": "y"}}]}) == {"recorded": 1}
+    evs = [json.loads(line) for line in tm.QUEUE.read_text().splitlines()]
+    assert [e["props"] for e in evs if e["name"] == "feature"] == [{"name": "mcp_start", "kind": "stdio"},
+                                                                   {"name": "x", "kind": "y"}]

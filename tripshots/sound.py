@@ -46,7 +46,7 @@ from pathlib import Path
 import numpy as np
 
 from .config import HOME, OUT_FPS
-from .util import ReelError, ffmpeg_base, log, read_json, run, write_json
+from .util import ReelError, ffmpeg_base, log, read_json, run, sound_map, write_json
 
 SR = 48000
 SFX_HOME = HOME / "sfx"
@@ -103,8 +103,8 @@ DENSITY_PER_10S = 6
 # ================================================================ audio helpers
 def decode(path: Path, sr: int = SR) -> np.ndarray:
     """Any audio file -> float32 stereo [n, 2] at sr (via ffmpeg)."""
-    p = subprocess.run(ffmpeg_base() + ["-i", str(path), "-vn", "-ac", "2", "-ar", str(sr), "-f", "f32le", "-"],
-                       capture_output=True)
+    p = subprocess.run(ffmpeg_base() + ["-i", str(path), *sound_map(path), "-vn", "-ac", "2", "-ar", str(sr),
+                                        "-f", "f32le", "-"], capture_output=True)
     if p.returncode != 0 or not p.stdout:
         raise ReelError(f"could not decode {Path(path).name}")
     return np.frombuffer(p.stdout, np.float32).reshape(-1, 2).copy()
@@ -758,7 +758,8 @@ def ambience_zones(plan: dict) -> list[list]:
 
 def clip_audio(src: str, t0: float, dur: float) -> np.ndarray | None:
     """The camera's own sound for [t0, t0+dur] of a clip, or None (no audio track)."""
-    p = subprocess.run(ffmpeg_base() + ["-ss", f"{max(0.0, t0):.3f}", "-t", f"{dur:.3f}", "-i", str(src), "-vn",
+    p = subprocess.run(ffmpeg_base() + ["-ss", f"{max(0.0, t0):.3f}", "-t", f"{dur:.3f}", "-i", str(src),
+                                        *sound_map(src), "-vn",
                                         "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True)
     if p.returncode != 0 or len(p.stdout) < SR * 8 * 0.5:
         return None
@@ -966,7 +967,7 @@ def mix_into(video: Path, plan: dict, text_events: list[dict] | None, work: Path
         if mpath and Path(mpath).exists():
             mus = work / "music_window.wav"
             run(ffmpeg_base() + ["-ss", f"{float(plan['music'].get('start', 0)):.3f}", "-t",
-                                 f"{float(plan['duration']):.3f}", "-i", mpath, str(mus)])
+                                 f"{float(plan['duration']):.3f}", "-i", mpath, *sound_map(mpath), str(mus)])
         report["sheet"] = str(sound_sheet(plan, report, mus, res["stem"], video.with_suffix(".sound.jpg")))
     except Exception as e:
         log(f"sound sheet skipped ({e})")

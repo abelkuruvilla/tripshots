@@ -12,7 +12,7 @@ from PIL import Image
 from . import retime
 from .config import CANVAS, OUT_FPS
 from .fx import color_chain, hdr_chain, seg_color
-from .util import ReelError, ffmpeg_base, hwaccel_args, log, short_hash
+from .util import ReelError, ffmpeg_base, hwaccel_args, log, short_hash, sound_track
 
 RENDER_VERSION = "r7"  # bump when shot rendering changes so cached shots are rebuilt
 
@@ -1214,7 +1214,8 @@ def _render(plan: dict, out_path: Path, work: Path, workers: int = 2, native_tex
         inputs += ["-ss", f"{music['start']:.3f}", "-t", f"{total + 0.1:.3f}", "-i", music["path"]]
         fo = float(music.get("fade_out", 0.8))
         gain = float(music.get("gain_db") or 0.0)  # the editor's music level
-        fc.append(f"[{n_in}:a]aresample=48000,{f'volume={gain:.1f}dB,' if gain else ''}afade=t=in:d=0.05,"
+        track = sound_track(music["path"])
+        fc.append(f"[{n_in}:{'a' if track is None else track}]aresample=48000,{f'volume={gain:.1f}dB,' if gain else ''}afade=t=in:d=0.05,"
                   f"afade=t=out:st={max(0, total - fo):.3f}:d={fo:.3f},"
                   f"atrim=duration={total:.4f}[aout]")
     else:

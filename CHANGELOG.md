@@ -177,6 +177,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **Loudness:** a peaky song that the limiter held down is lifted into its remaining headroom, so the master lands at -14 LUFS instead of around -16.
 
 ### Fixed
+- **Sound from iPhone clips filmed with Spatial Audio.** These clips carry a second sound track that ffmpeg cannot decode but picks by default. Their own sound was missing from reels, Gemini could not watch them, and exported graded copies could lose their sound. TripShots now always reads the normal stereo track. Clips stored as silent are listened to once more.
 - **The MCP server starts again.** `tripshots mcp` stopped with `record() got multiple values for argument 'name'` before
   answering anything, over stdio and HTTP, whether or not usage counts were on.
 - **Talking in a clip was often missed, or taken for music.** Higher voices stay voiced nearly all the way through a sentence, which TripShots read as held notes, so a clip with someone talking could be used as background sound. It now also listens for the swing between vowels and consonants. Clips already analysed only have their sound measured again, the next time they are used.

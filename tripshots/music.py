@@ -8,7 +8,7 @@ from pathlib import Path
 import librosa
 import numpy as np
 
-from .util import ReelError, file_sig, log, read_json, write_json
+from .util import ReelError, file_sig, log, read_json, sound_map, write_json
 
 SR = 22050
 HOP = 512
@@ -38,8 +38,8 @@ def _refine(y: np.ndarray, sr: int, beats: np.ndarray, win: float = 0.05) -> np.
 
 def load_audio(path: Path) -> tuple[np.ndarray, int]:
     """Decode any audio/video file (m4a, aac, mp3, mp4, mov, wav...) with ffmpeg to mono float32."""
-    proc = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(path), "-vn", "-ac", "1",
-                           "-ar", str(SR), "-f", "f32le", "-"], capture_output=True)
+    proc = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(path), *sound_map(path),
+                           "-vn", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True)
     if proc.returncode != 0 or not proc.stdout:
         raise ReelError(f"could not read music file {path}: {proc.stderr.decode(errors='ignore')[-300:]}")
     y = np.frombuffer(proc.stdout, dtype=np.float32).copy()

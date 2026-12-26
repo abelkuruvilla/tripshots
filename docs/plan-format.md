@@ -92,6 +92,7 @@ of the middle of its third: a line held across shots gets one when that keeps it
 across the frame, 0 to 1), `fill: picture` (see-through letters), `lead_color`, `shadow`. Recipes use it so the words look like the reference's
 (overlay `recipe`: `lyric`, `tease`, `payoff`, `title`, `label`); edit it to restyle one line.
 
-The text style comes from `text.preset` (`bold`, `editorial`, `minimal`, `handwritten`, `typewriter`);
+The text style comes from `text.preset` (`bold`, `editorial`, `minimal`, `handwritten`, `typewriter`, `magazine`, `classy`, `playful`);
+with the last three, a text's `key` names the word(s) set big ([Paired fonts](look-and-motion.md#paired-fonts)).
 `text.hook.position` can be `auto`, `upper`, `center`, `lower`. With `text.location.behind` on, the location title is
 drawn behind the skyline; such an overlay should start at a segment start and end within that segment.

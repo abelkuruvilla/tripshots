@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 from . import util
-from .config import HOME, list_styles, load_env, load_style
+from .config import HOME, TEXT_PRESETS, list_styles, load_env, load_style
 
 
 def source_opts(a) -> dict:
@@ -648,7 +648,7 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("inputs", nargs="+", help="folders and/or files, sel:<id> from `tripshots find`, "
                                                  "or @list.txt with one path per line")
     m.add_argument("-m", "--music", help="audio file to cut to (mp3/m4a/wav), or an Instagram reel link to use its sound")
-    m.add_argument("--text-preset", choices=["bold", "editorial", "minimal", "handwritten", "typewriter"],
+    m.add_argument("--text-preset", choices=list(TEXT_PRESETS),
                    help="text look (overrides the style)")
     m.add_argument("--behind", choices=["auto", "on", "off"], help="location title behind the skyline")
     m.add_argument("--text-motion", choices=["auto", "off", "rise", "focus", "tracking", "typewriter", "slam", "write", "cinema", "decode", "stamp"],
@@ -748,7 +748,7 @@ def build_parser() -> argparse.ArgumentParser:
     cl.add_argument("--grade-strength", type=float, metavar="0-1")
     cl.add_argument("--keep-text", action="store_true", help="copy the reference's text word for word")
     cl.add_argument("--hype", action="store_true", help="add the style's freeze-frame / colour-split effects")
-    cl.add_argument("--text-preset", choices=["bold", "editorial", "minimal", "handwritten", "typewriter"])
+    cl.add_argument("--text-preset", choices=list(TEXT_PRESETS))
     cl.add_argument("--no-location", action="store_true",
                     help="no place names on screen (drops the reference's place titles instead of rewriting them)")
     cl.add_argument("--text-motion", choices=["auto", "off", "rise", "focus", "tracking", "typewriter", "slam", "write", "cinema", "decode", "stamp"], help="how the words animate (see make)")

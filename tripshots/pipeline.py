@@ -425,7 +425,11 @@ def make(inputs: list[Path], music: str | Path | None, style_name: str | None, o
         first = plan["segments"][0]
         if first.get("scene"):   # a title sequence: the line stays up while the photos flick past
             h_dur = round(max(h_dur, float(first["dur"]) - h_start - 0.05), 3)
-        plan["overlays"].append({"type": "hook", "text": hook_text, "start": h_start, "duration": h_dur})
+        o = {"type": "hook", "text": hook_text, "start": h_start, "duration": h_dur}
+        key = next((h.get("key") for h in copy.get("hooks") or [] if h.get("text") == hook_text), None)
+        if key and key.lower() in hook_text.lower():
+            o["key"] = key   # the word a paired text preset sets big (pairing.py)
+        plan["overlays"].append(o)
         style["text"]["hook"]["mode"] = "on"
         plan["text"] = style["text"]
     if arc and st.get("format") == "list":

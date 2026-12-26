@@ -22,7 +22,7 @@ except ImportError:  # mcp 1.x
     from mcp.server.fastmcp import FastMCP as MCPServer, Image  # type: ignore
 
 from . import jobs
-from .config import HOME, list_styles, load_env
+from .config import HOME, TEXT_PRESETS, list_styles, load_env
 from .util import ReelError
 
 WAIT = 50.0  # seconds a tool blocks before handing back a job id
@@ -312,7 +312,7 @@ async def list_styles_and_looks() -> str:
         except Exception:
             styles[n] = ""
     return _txt({"styles": styles, "looks": {k: v.get("desc", "") for k, v in list_looks().items()},
-                 "text_presets": ["bold", "editorial", "minimal", "handwritten", "typewriter"]})
+                 "text_presets": list(TEXT_PRESETS)})
 
 
 @mcp.tool()
@@ -442,7 +442,7 @@ async def edit_plan(plan: str, edits: list[dict]) -> list:
       {"op":"add_text","text":"Day 3","start":4.0,"duration":2.0,"style":{"color":"#ffd23c","size":110,"position":"upper"}}
       {"op":"edit_text","index":2,"text":"...","start":1.0,"duration":2.5,"style":{"font":"anton"|"gf:Playfair Display:700",
         "size":120,"color":"#ffffff","position":"upper"|"center"|"lower","y":0.3,"x":0.5,"uppercase":true,
-        "anim":"pop"|"slide"|"fade"|"scale"|"typewriter"|"tracking"|"rise"|"cut"}}   (null drops a style key)
+        "anim":"pop"|"slide"|"fade"|"scale"|"typewriter"|"tracking"|"rise"|"cut"|"build"}}   (null drops a style key)
       {"op":"delete_text","index":2}
     Timeline (times snap to frames; later text moves with the cut):
       {"op":"duration","segment":3,"dur":1.6,"snap":"beat"}  {"op":"slip","segment":3,"in":12.4}

@@ -10,6 +10,10 @@ Presets (style text.preset) pick fonts and animations that work together:
   minimal     Montserrat, letter-spacing opens up; small tracked location
   handwritten Permanent Marker, scale-in; marker location
   typewriter  Space Mono, typed letter by letter; mono location
+Paired presets (pairing.py): one key word huge, the rest small and tight against it, hard cuts
+  magazine    narrow tall serif capitals + Barlow
+  classy      Pinyon Script + light spaced-out Montserrat
+  playful     Caprasimo + Bricolage Grotesque
 Fonts are bundled (SIL Open Font License / Apache 2.0), see tripshots/fonts/.
 """
 from __future__ import annotations
@@ -40,6 +44,11 @@ FONTS = {  # name -> (file, variable weight or None)
     "spacemono-bold": ("SpaceMono-Bold.ttf", None),
     "marker": ("PermanentMarker-Regular.ttf", None),
     "caveat": ("Caveat.ttf", 700),
+    "narrow-serif": ("RobotoSerifNarrow-SemiBold.ttf", None),
+    "barlow": ("Barlow-SemiBold.ttf", None),
+    "caprasimo": ("Caprasimo-Regular.ttf", None),
+    "bricolage": ("BricolageGrotesque-SemiBold.ttf", None),
+    "pinyon": ("PinyonScript-Regular.ttf", None),
 }
 
 PRESETS = {
@@ -82,6 +91,29 @@ PRESETS = {
         "label": {"font": "spacemono-bold", "size": 50, "anim": "typewriter", "position": "lower"},
     },
 }
+
+
+
+def _pair(key: str, small: str, size: int, color: tuple, plain: str, **kw) -> dict:
+    """A paired preset (pairing.py): `key` for the one word that carries a line, `small` for the rest, one colour.
+    `plain` sets what isn't paired (subtitles). size = the key word's largest size, in the hook."""
+    base = {"layout": "paired", "font": key, "small_font": small, "anim": "build", "color": color, **kw}
+    return {
+        "hook": {**base, "size": size, "position": "upper"},
+        "location": {**base, "size": int(size * 0.8), "behind": "auto", "behind_font": key, "sub_font": plain,
+                     "sub_size": 44, "mono_font": plain, "mono_size": 32},
+        "cta": {**base, "size": int(size * 0.62)},
+        "label": {**base, "size": int(size * 0.62), "position": "lower"},
+        "caption": {"font": plain, "size": 62, "anim": "build", "color": color, "hard_shadow": True, "exit": 0.01},
+    }
+
+
+PRESETS.update({
+    "magazine": _pair("narrow-serif", "barlow", 300, (250, 240, 160), "barlow"),
+    "classy": _pair("pinyon", "montserrat", 300, (255, 248, 235), "montserrat", key_case="as_is",
+                    small_case="upper", small_tracking=0.16, key_weight=0.008),
+    "playful": _pair("caprasimo", "bricolage", 230, (245, 225, 46), "bricolage", key_case="as_is"),
+})
 
 # Reels UI covers roughly the top 220px and bottom 420px, and the right edge has buttons
 SAFE: dict = {}
@@ -166,11 +198,13 @@ LOOKS = ("neon", "glow", "outline", "offset")   # text looks (the effects librar
 
 def _render_text(text: str, fnt, fill=(255, 255, 255), shadow: float = 0.55, stroke: int = 0,
                  tracking: float = 0.0, fills: list | None = None, look: str | None = None,
-                 accent=(255, 210, 60)) -> tuple[np.ndarray, int]:
+                 accent=(255, 210, 60), hard: bool = False, bold: int = 0) -> tuple[np.ndarray, int]:
     """RGBA sprite of one piece of text with a soft drop shadow. Returns (array, pad).
     fills: a colour per character (postcard lettering) instead of one `fill`.
     look: neon (a coloured halo, letters near white), glow (a soft white halo), outline (hollow letters),
-    offset (a hard copy behind in the accent colour)."""
+    offset (a hard copy behind in the accent colour).
+    hard: the shadow is a crisp copy just below right of the letters, not a blur (paired titles).
+    bold: pixels added round thin letters (a hairline script reads on a phone)."""
     asc, desc = fnt.getmetrics()
     if tracking:
         widths = [fnt.getlength(c) for c in text]
@@ -194,7 +228,13 @@ def _render_text(text: str, fnt, fill=(255, 255, 255), shadow: float = 0.55, str
         else:
             dr.text((ox, oy), text, font=fnt, fill=col, stroke_width=sw, stroke_fill=col)
 
-    if shadow > 0:
+    if shadow > 0 and hard:
+        k = max(2, round(h / 60))
+        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        draw(ImageDraw.Draw(sh), pad + k, pad + k, (0, 0, 0, int(255 * shadow)), bold)
+        txt = Image.alpha_composite(txt, sh)
+        d = ImageDraw.Draw(txt)
+    elif shadow > 0:
         sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         draw(ImageDraw.Draw(sh), pad + 2, pad + max(2, h // 22), (0, 0, 0, int(255 * shadow)), max(1, h // 30))
         txt = Image.alpha_composite(txt, sh.filter(ImageFilter.GaussianBlur(max(3, h / 14))))
@@ -239,7 +279,7 @@ def _render_text(text: str, fnt, fill=(255, 255, 255), shadow: float = 0.55, str
             if tracking:
                 x += widths[i] + tracking
     else:
-        draw(d, pad, pad, (*fill, 255))
+        draw(d, pad, pad, (*fill, 255), bold)
     return np.asarray(txt).astype(np.float32) / 255.0, pad
 
 
@@ -375,6 +415,8 @@ class TextElement:
             q = min(1.0, local / 0.35)
             e = 1 - (1 - q) ** 3
             return min(1.0, local / 0.2) * out_k, 0.82 + 0.18 * e, 0, 0, 1.0
+        if a == "build":  # there on one frame, gone on one (paired titles: each part on its beat)
+            return out_k, 1.0, 0, 0, 1.0
         if a == "cut":  # there on the syllable, no fade: a word sung, then the next one in its place
             q = min(1.0, local / 0.1)
             return out_k, 1.05 - 0.05 * q, 0, 0, 1.0
@@ -758,7 +800,7 @@ def build_hook(text: str, start: float, duration: float, cfg: dict, frame: np.nd
         times = [0.09 * it[3] for it in items]
     elif anim == "tracking":
         times = [0.0 for _ in items]
-    elif anim == "cut":
+    elif anim in ("cut", "build"):
         times = [0.0 for _ in items]
     else:
         times = [0.07 * i for i in range(len(items))]
@@ -779,7 +821,8 @@ def build_hook(text: str, start: float, duration: float, cfg: dict, frame: np.nd
         look = cfg.get("look") if cfg.get("look") in LOOKS else None
         img, pad = _render_text(txt, fnt, fill=fill, shadow=0 if look == "neon" else (0.6 if el.scrim < 0.3 else 0.45),
                                 fills=fills, stroke=max(2, size // 36) if palette else edge, look=look,
-                                accent=tuple(cfg.get("lead_color") or (255, 210, 60)))
+                                accent=tuple(cfg.get("lead_color") or (255, 210, 60)),
+                                hard=bool(cfg.get("hard_shadow")) and not look)
         el.sprites.append(Sprite(img, x - pad, y - pad, ti, li))
     return el
 
@@ -1019,7 +1062,7 @@ def build_location_behind(main: str, sub: str | None, coords: str | None, start:
     m = sky_mask(frame)
     if m is None:
         return None
-    text = main.upper()
+    text = main.upper() if cfg.get("key_case", "upper") == "upper" else main
     fname = cfg.get("behind_font", "anton")
     target_w = (SAFE["right"] + 70 - SAFE["left"]) * 0.97  # use (almost) the full width
     size = 520
@@ -1051,7 +1094,8 @@ def build_location_behind(main: str, sub: str | None, coords: str | None, start:
         return None
     el = TextElement(start, duration, cfg.get("behind_anim", "rise"))
     el.masker = MaskTracker()
-    img, pad = _render_text(text, f, shadow=0.35)
+    fill = tuple(int(c) for c in (cfg.get("color") or (255, 255, 255))[:3])
+    img, pad = _render_text(text, f, fill=fill, shadow=0.35)
     el.sprites.append(Sprite(img, x - pad, ink_top - t_ink - pad, 0.0, 0, anim="rise", behind=True))
     # small lines in front, above the giant word
     extras = []
@@ -1068,7 +1112,7 @@ def build_location_behind(main: str, sub: str | None, coords: str | None, start:
         if y < SAFE["top"] - 20:
             break
         w = sum(ff.getlength(c) for c in txt) + tr * (len(txt) - 1)
-        img, pad = _render_text(txt, ff, shadow=0.6, tracking=tr)
+        img, pad = _render_text(txt, ff, fill=fill, shadow=0.6, tracking=tr)
         el.sprites.append(Sprite(img, (CANVAS.w - w) / 2 - pad, y - pad, 0.45 + 0.12 * (len(extras) - 1 - i), 1,
                                  anim="slide"))
         y -= 8

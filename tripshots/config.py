@@ -66,6 +66,10 @@ class Canvas:
 
 CANVAS = Canvas()
 
+# text presets (typo.PRESETS). The paired ones set one key word huge and the rest small beside it (pairing.py)
+PAIRED_PRESETS = ("magazine", "classy", "playful")
+TEXT_PRESETS = ("bold", "editorial", "minimal", "handwritten", "typewriter") + PAIRED_PRESETS
+
 DEFAULT_STYLE: dict = {
     "name": "default",
     "description": "Balanced beat-synced scenic montage.",
@@ -142,7 +146,7 @@ DEFAULT_STYLE: dict = {
     # level_db shifts all effects; mixed under the music and mastered to -14 LUFS.
     "sound": {"sfx": "on", "ambience": "on", "native": "auto", "level_db": 0.0, "licenses": "cc0,pdm"},
     "route_map": {"mode": "off", "theme": "auto", "title": "", "max_stops": 7},
-    # text.preset: bold | editorial | minimal | handwritten | typewriter (fonts + animations that
+    # text.preset: bold | editorial | minimal | handwritten | typewriter | magazine | classy | playful (fonts + animations that
     # belong together; see typo.py). Any hook/location/cta key below overrides the preset.
     # text.motion: auto (with the HyperFrames runtime, words animate in a browser: rise out of a blur,
     # focus pull, tracking, write-on, slam; picked per preset, see hfx.py) | off | rise | focus |

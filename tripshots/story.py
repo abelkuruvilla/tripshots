@@ -22,6 +22,7 @@ import hashlib
 from collections import Counter
 
 from .config import OUT_FPS
+from .pairing import is_paired
 
 ROLES = ("hook", "setup", "build", "peak", "release", "ending")
 # how far below the best a fresher shot may be and still take a slot that carries the reel (an opening seen
@@ -1122,7 +1123,7 @@ def open_on_words(plan: dict, cfg: dict | None = None) -> str | None:
     st = {**st, "anim": "cut"}
     if st.get("size") is not None and float(st["size"]) < OPEN_MIN_SIZE:
         st["size"] = OPEN_MIN_SIZE
-    elif st.get("size") is None and first.get("type") != "hook":
+    elif st.get("size") is None and first.get("type") != "hook" and not is_paired(plan.get("text")):
         st["size"] = OPEN_MIN_SIZE
     if first.get("type") == "location":
         first["type"] = "text"   # (a styled location is drawn as a line, like planedit does)

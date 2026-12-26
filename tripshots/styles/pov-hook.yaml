@@ -20,7 +20,7 @@ transitions:
   at: sections
 color: {saturation: 1.08, contrast: 1.05, brightness: 0.01, gamma: 1.0, warmth: 0.03, vignette: false, sharpen: 0.3}
 text:
-  preset: bold
+  preset: magazine
   hook: {mode: ai, duration: 2.8, start: 0.15}
   location: {mode: first, duration: 2.6}
   cta: {mode: ai}

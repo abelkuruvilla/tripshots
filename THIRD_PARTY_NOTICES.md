@@ -8,8 +8,10 @@ TripShots is MIT-licensed (see [LICENSE](LICENSE)). It includes, adapts or downl
 
 | Font | Licence |
 |---|---|
-| Anton, Archivo Black, Bebas Neue, Caveat, DM Serif Display, Montserrat, Playfair Display, Space Mono | SIL Open Font License 1.1 (`*-OFL.txt`) |
+| Anton, Archivo Black, Barlow, Bebas Neue, Bricolage Grotesque, Caprasimo, Caveat, DM Serif Display, Montserrat, Pinyon Script, Playfair Display, Roboto Serif (narrowest width), Space Mono | SIL Open Font License 1.1 (`*-OFL.txt`) |
 | Permanent Marker | Apache License 2.0 (`PermanentMarker-LICENSE.txt`) |
+
+Roboto Serif and Pinyon Script are modified: their digits point at the fonts' own lining figures.
 
 **Adapted code.** Camera file-name time parsing, 360° footage detection and the Gemini "watch" approach (proxy
 upload, moments with a peak, in-camera transitions) in `tripshots/media.py` and `tripshots/watch.py` were adapted

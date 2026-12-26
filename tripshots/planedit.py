@@ -25,6 +25,7 @@ On-screen text, by its number in plan["overlays"] (from 1; `texts` lists them):
   {"op": "edit_text", "index": 2, "text": "...", "start": 1.0, "duration": 2.5,
    "style": {"font": "gf:Playfair Display:700", "size": 120, "color": "#ffffff", "position": "upper",
              "y": 0.3, "x": 0.5, "uppercase": true, "anim": "pop", "shadow": 0.8}}   a null style value drops it
+      "key": "West"   the word(s) of the line set big by the paired text presets (magazine, classy, playful)
   {"op": "delete_text", "index": 2}
 
 The timeline (expert mode; times snap to whole frames, later text moves with the cut):
@@ -177,7 +178,7 @@ def _refit_keep_in(seg: dict, plan: dict, style: dict) -> None:
 
 FPS = 30
 TEXT_TYPES = ("hook", "location", "cta", "label", "caption", "text")
-ANIMS = ("pop", "slide", "fade", "scale", "typewriter", "tracking", "rise", "cut")
+ANIMS = ("pop", "slide", "fade", "scale", "typewriter", "tracking", "rise", "cut", "build")
 POSITIONS = ("auto", "upper", "center", "lower")
 
 
@@ -573,6 +574,15 @@ def apply(plan_path: Path, edits: list[dict], undo: bool = True) -> dict:
                 for k in ("main", "sub"):
                     o.pop(k, None)
                 o.pop("clone_of", None)
+                o.pop("key", None)
+            if "key" in ed:   # the words a paired preset sets big (pairing.py); null = chosen for you
+                k = " ".join(str(ed["key"] or "").split())
+                if k and k.lower() not in str(o.get("text") or "").lower():
+                    raise ReelError(f"'{k}' isn't in that line")
+                if k:
+                    o["key"] = k
+                else:
+                    o.pop("key", None)
             total = sum(float(s["dur"]) for s in segs)
             if "start" in ed:
                 o["start"] = round(max(0.0, min(float(ed["start"]), total - 0.2)), 4)

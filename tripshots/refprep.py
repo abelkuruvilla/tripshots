@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from .config import HOME
-from .util import ffmpeg_base, ffprobe, file_sig, log, read_json, write_json
+from .util import ffmpeg_base, ffprobe, file_sig, log, read_json, sound_map, write_json
 
 CLEAN = HOME / "learn" / "clean"
 REEL_AR = 9 / 16
@@ -89,8 +89,8 @@ def picture_box(path: Path, dur: float) -> tuple[float, float, float, float] | N
 
 def phase_cancelled(path: Path) -> bool:
     """Left and right in opposite phase: the mono mix is 10 dB quieter than the louder side."""
-    p = subprocess.run(ffmpeg_base() + ["-i", str(path), "-vn", "-ac", "2", "-ar", "11025", "-t", "60",
-                                        "-f", "f32le", "-"], capture_output=True)
+    p = subprocess.run(ffmpeg_base() + ["-i", str(path), *sound_map(path), "-vn", "-ac", "2", "-ar", "11025",
+                                        "-t", "60", "-f", "f32le", "-"], capture_output=True)
     a = np.frombuffer(p.stdout, np.float32)
     if len(a) < 11025 * 2:
         return False
@@ -131,7 +131,7 @@ def _clean(path: Path) -> Path:
     if box:
         x0, y0, x1, y1 = box
         vf.append(f"crop=trunc(iw*{x1 - x0:.4f}/2)*2:trunc(ih*{y1 - y0:.4f}/2)*2:trunc(iw*{x0:.4f}):trunc(ih*{y0:.4f})")
-    cmd = ffmpeg_base() + ["-y", "-i", str(path)] + (["-vf", ",".join(vf)] if vf else []) + \
+    cmd = ffmpeg_base() + ["-y", "-i", str(path), "-map", "0:V:0", *sound_map(path)] + (["-vf", ",".join(vf)] if vf else []) + \
         ["-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-g", "12", "-pix_fmt", "yuv420p"]
     cmd += (["-af", "pan=stereo|c0=c0|c1=c0", "-c:a", "aac", "-b:a", "192k"] if flip else
             (["-c:a", "aac", "-b:a", "192k"] if has_audio else ["-an"])) + [str(out)]

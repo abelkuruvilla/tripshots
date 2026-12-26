@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from . import library as lib
-from .util import ffmpeg_base, log, read_json, write_json
+from .util import ffmpeg_base, log, read_json, sound_map, write_json
 
 PROMPT_VERSION = 1
 WATCH_DIR = lib.LIB_DIR / "watch"
@@ -184,7 +184,7 @@ def make_proxy(src: str, dst: Path, height: int = 480) -> Path:
         return dst
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_name(dst.stem + ".part.mp4")
-    subprocess.run(ffmpeg_base() + ["-i", src, "-vf", f"scale=-2:{height}", "-r", "15", "-c:v", "libx264",
+    subprocess.run(ffmpeg_base() + ["-i", src, "-map", "0:V:0", *sound_map(src), "-vf", f"scale=-2:{height}", "-r", "15", "-c:v", "libx264",
                                     "-preset", "veryfast", "-crf", "30", "-c:a", "aac", "-ac", "1", "-b:a", "48k",
                                     "-movflags", "+faststart", str(tmp)], check=True, capture_output=True)
     tmp.replace(dst)

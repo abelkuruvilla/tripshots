@@ -988,7 +988,7 @@ def grade_files(paths: list[Path], look_name: str, strength: float, out_dir: Pat
     from .fx import hdr_chain
     from .media import find_media, probe_video
     from .popout import load_photo
-    from .util import ffmpeg_base, log, run
+    from .util import ffmpeg_base, log, run, sound_map
     files = find_media(paths)
     out_dir.mkdir(parents=True, exist_ok=True)
     outs, pairs = [], []
@@ -1024,7 +1024,8 @@ def grade_files(paths: list[Path], look_name: str, strength: float, out_dir: Pat
         else:
             dst = out_dir / f"{f.stem}.{look_name}.mp4"
             vf = ",".join(hdr_chain(info) + [f"lut3d=file='{lut}'"] + finish_chain(look) + ["format=yuv420p"])
-            run(ffmpeg_base() + ["-i", str(f), "-vf", vf, "-c:v", "libx264", "-crf", "17", "-preset", "medium",
+            run(ffmpeg_base() + ["-i", str(f), "-map", "0:V:0", *sound_map(f), "-vf", vf, "-c:v", "libx264",
+                                 "-crf", "17", "-preset", "medium",
                                  "-c:a", "copy", "-movflags", "+faststart", str(dst)])
             pairs.append((fr[len(fr) // 2], apply_cube(fr[len(fr) // 2], lut)))
         log(f"  {f.name} -> {dst.name}  ({notes['light']}, exposure {notes['exposure']:+.2f})")

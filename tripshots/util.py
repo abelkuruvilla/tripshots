@@ -81,6 +81,22 @@ def ffprobe(path: str | Path) -> dict:
     return json.loads(proc.stdout or "{}")
 
 
+# iPhone Spatial Audio: ffmpeg has no decoder for it, yet picks it over the clip's normal stereo track
+UNREADABLE_SOUND = {"apple_apac", "none", "unknown", None}
+
+
+def sound_map(path: str | Path) -> list[str]:
+    """ffmpeg arguments for the sound track to read from a file: the first it can decode, `-an` when there is none."""
+    try:
+        streams = ffprobe(path).get("streams", [])
+    except ReelError:   # not a file ffprobe knows: let ffmpeg choose, and report what is wrong
+        return []
+    readable = (s["index"] for s in streams
+                if s.get("codec_type") == "audio" and s.get("codec_name") not in UNREADABLE_SOUND)
+    i = next(readable, None)
+    return ["-an"] if i is None else ["-map", f"0:{i}"]
+
+
 def parse_rate(s: str | None) -> float:
     if not s or s in ("0/0", "N/A"):
         return 0.0

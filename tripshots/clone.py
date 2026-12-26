@@ -23,7 +23,7 @@ import cv2
 import numpy as np
 
 from .config import HOME, OUT_FPS
-from .util import ReelError, ffmpeg_base, ffprobe, log, read_json, short_hash, write_json
+from .util import ReelError, ffmpeg_base, ffprobe, log, read_json, short_hash, sound_map, write_json
 
 TYPES = ["wide_landscape", "aerial", "close_detail", "person", "walking_pov", "water", "city", "road_vehicle",
          "sky", "night", "food", "wildlife", "interior", "other"]
@@ -204,8 +204,8 @@ def analyze_reference(ref: str, work: Path, cookies: dict | None = None) -> dict
     audio = None
     if has_audio:
         audio = rdir / "sound.wav"
-        subprocess.run(ffmpeg_base() + ["-i", str(p), "-vn", "-ac", "2", "-ar", "44100", str(audio)],
-                       capture_output=True)
+        subprocess.run(ffmpeg_base() + ["-i", str(p), *sound_map(p), "-vn", "-ac", "2", "-ar", "44100",
+                                        str(audio)], capture_output=True)
         if not audio.exists():
             audio = None
     res = {"version": 7, "source": ref, "file": str(p), "duration": round(total_f / OUT_FPS, 4),

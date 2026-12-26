@@ -28,7 +28,7 @@ import cv2
 import numpy as np
 
 from . import library as lib
-from .util import ffmpeg_base, log
+from .util import ffmpeg_base, log, sound_map
 
 VERSION = 1
 AUDIO_VERSION = 2   # the sound estimates alone: a stored shot with older ones has only its sound measured again
@@ -245,8 +245,8 @@ def audio(shot: dict) -> dict | None:
     t0, t1 = float(shot.get("t0", 0)), float(shot.get("t1", 0))
     dur = min(6.0, max(0.5, t1 - t0))
     try:
-        raw = subprocess.run(ffmpeg_base() + ["-ss", f"{t0:.3f}", "-t", f"{dur:.3f}", "-i", str(shot["src"]), "-vn",
-                                              "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+        raw = subprocess.run(ffmpeg_base() + ["-ss", f"{t0:.3f}", "-t", f"{dur:.3f}", "-i", str(shot["src"]),
+                                              *sound_map(shot["src"]), "-vn", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                              capture_output=True, timeout=40).stdout
     except subprocess.TimeoutExpired:
         return None
@@ -357,7 +357,7 @@ def attach(shots: list[dict], deep: set | None = None, workers: int = 4, quiet: 
         got = lib.get_analysis(_key(s), VERSION)
         if got and (got.get("deep") or not want_deep):
             s["insight"] = got
-            old_ears = got.get("audio") and got.get("audio_v", 1) < AUDIO_VERSION
+            old_ears = got.get("audio_v", 1) < AUDIO_VERSION
             if want_deep and old_ears and Path(str(s.get("src"))).exists():
                 stale.append(s)
         else:
@@ -365,7 +365,7 @@ def attach(shots: list[dict], deep: set | None = None, workers: int = 4, quiet: 
 
     def hear(s):
         try:
-            m = {**s["insight"], "audio": audio(s) or s["insight"]["audio"], "audio_v": AUDIO_VERSION}
+            m = {**s["insight"], "audio": audio(s) or s["insight"].get("audio"), "audio_v": AUDIO_VERSION}
         except Exception:   # keep the older estimate
             return
         lib.put_analysis(_key(s), VERSION, m)

@@ -110,6 +110,20 @@ def test_only_the_sound_is_measured_again_when_its_estimate_improves(tmp_path, m
     assert len(heard) == 1
 
 
+def test_a_clip_stored_as_silent_is_listened_to_once_more(tmp_path, monkeypatch):
+    """Its sound may have been in a track that couldn't be read then (iPhone Spatial Audio)."""
+    for sid, now in (("S051", {"db": -20, "speech": 0.0, "music": 0.0}), ("S052", None)):
+        lib.put_analysis(insight._key(_shot(tmp_path, sid, kind="video")), insight.VERSION,
+                         {"v": insight.VERSION, "deep": True, "audio": None})
+        heard = []
+        monkeypatch.setattr(insight, "audio", lambda shot, now=now, heard=heard: heard.append(1) or now)
+        for _ in range(2):
+            fresh = _shot(tmp_path, sid, kind="video")
+            insight.attach([fresh], quiet=True)
+            assert fresh["insight"]["audio"] == now
+        assert len(heard) == 1
+
+
 def _shot(tmp_path, sid="S001", kind="photo"):
     thumb = tmp_path / f"{sid}.jpg"
     cv2.imwrite(str(thumb), np.full((270, 480, 3), 120, np.uint8))

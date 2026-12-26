@@ -18,7 +18,7 @@ from . import ai as ai_mod
 from .config import DEFAULT_STYLE, HOME, USER_STYLES
 from .fetch import fetch_video
 from .music import analyze_music
-from .util import ReelError, deep_merge, ffmpeg_base, ffprobe, log, run, write_json
+from .util import ReelError, deep_merge, ffmpeg_base, ffprobe, log, run, sound_map, write_json
 
 
 def _scenes(path: Path) -> list[float]:
@@ -109,7 +109,7 @@ def measure(path: Path, work: Path) -> dict:
     has_audio = any(s.get("codec_type") == "audio" for s in info.get("streams", []))
     if has_audio and cuts:
         wav = work / f"{path.stem}.wav"
-        run(ffmpeg_base() + ["-i", str(path), "-vn", "-ac", "1", "-ar", "22050", str(wav)], check=False)
+        run(ffmpeg_base() + ["-i", str(path), *sound_map(path), "-vn", "-ac", "1", "-ar", "22050", str(wav)], check=False)
         if wav.exists():
             m = analyze_music(wav, work)
             beats = np.array(m["beats"])

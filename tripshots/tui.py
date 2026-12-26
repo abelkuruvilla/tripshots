@@ -26,13 +26,13 @@ from textual.widgets import (Button, Collapsible, DataTable, DirectoryTree, Foot
                              ListItem, ListView, ProgressBar, RichLog, Select, Static, Switch, TabbedContent,
                              TabPane, TextArea)
 
-from .config import HOME, USER_STYLES, list_styles, load_style
+from .config import HOME, TEXT_PRESETS, USER_STYLES, list_styles, load_style
 
 STATE_PATH = HOME / "tui.json"
 ENV_PATH = HOME / ".env"
 IS_MAC = platform.system() == "Darwin"
 DEFAULT_OUT = (Path.home() / "Movies" / "Reels") if IS_MAC else (Path.home() / "reels")
-PRESETS = ["bold", "editorial", "minimal", "handwritten", "typewriter"]
+PRESETS = list(TEXT_PRESETS)
 
 
 def look_names() -> list[str]:

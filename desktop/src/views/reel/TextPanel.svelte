@@ -9,7 +9,7 @@
   const kinds = { hook: "Hook", location: "Place", cta: "Ending", label: "Label", caption: "Subtitle", text: "Text" };
   const swatches = ["#ffffff", "#111111", "#ffd23c", "#e8743f", "#ff6b6b", "#8fd3ff", "#7ee0b5", "#f2e3c6"];
   const anims = [["pop", "Pop"], ["slide", "Slide up"], ["fade", "Fade"], ["scale", "Grow"], ["typewriter", "Typewriter"],
-                 ["tracking", "Spread"], ["rise", "Rise"], ["cut", "Cut"]];
+                 ["tracking", "Spread"], ["rise", "Rise"], ["cut", "Cut"], ["build", "Word by word, on the beat"]];
   const positions = [["auto", "Auto"], ["upper", "Top"], ["center", "Middle"], ["lower", "Bottom"]];
   // animated motions (rendered as motion pages) and how the letters are drawn: the effects library (fxlib.py)
   const motions = [["", "Automatic"], ["rise", "Rise"], ["focus", "Pull focus"], ["cinema", "Film title"], ["tracking", "Spread"],

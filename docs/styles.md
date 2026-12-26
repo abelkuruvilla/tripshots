@@ -56,7 +56,7 @@ Ways to get a new style:
 | `story.recipe` | `auto` | Which recipe a reel follows: `auto` (the reference whose sound is used, else the best fit for the song), `off` (the averaged `attention` profile), or a number / id (`1`, `r3`). Same as `make --recipe` |
 | `layout.pan_speed` | 0.06 | Pans and drifts: at most this share of the picture's width per second |
 | `color.*` | | Used when `grade.look` is `none`: `saturation`, `contrast`, `brightness`, `gamma`, `warmth`, `vignette`, `sharpen`, `lut` (your own `.cube`) |
-| `text.preset` | `bold` | `bold`, `editorial`, `minimal`, `handwritten`, `typewriter` |
+| `text.preset` | `bold` | `bold`, `editorial`, `minimal`, `handwritten`, `typewriter`, or a pair of fonts: `magazine`, `classy`, `playful` ([Paired fonts](look-and-motion.md#paired-fonts)) |
 | `text.font` | | Your own font file for everything |
 | `text.hook` | mode `off` | `mode` (`off`, `ai`, `text`), `text`, `start`, `duration`, `position`, `font` |
 | `text.location` | mode `first` | `mode` (`off`, `first`, `each`), `position`, `duration`, `coords`, `behind` (`auto`, `on`, `off`), `behind_font` |

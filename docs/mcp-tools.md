@@ -330,7 +330,7 @@ On-screen text by number (plan_texts lists them):
   {"op":"add_text","text":"Day 3","start":4.0,"duration":2.0,"style":{"color":"#ffd23c","size":110,"position":"upper"}}
   {"op":"edit_text","index":2,"text":"...","start":1.0,"duration":2.5,"style":{"font":"anton"|"gf:Playfair Display:700",
     "size":120,"color":"#ffffff","position":"upper"|"center"|"lower","y":0.3,"x":0.5,"uppercase":true,
-    "anim":"pop"|"slide"|"fade"|"scale"|"typewriter"|"tracking"|"rise"|"cut"}}   (null drops a style key)
+    "anim":"pop"|"slide"|"fade"|"scale"|"typewriter"|"tracking"|"rise"|"cut"|"build"}}   (null drops a style key)
   {"op":"delete_text","index":2}
 Timeline (times snap to frames; later text moves with the cut):
   {"op":"duration","segment":3,"dur":1.6,"snap":"beat"}  {"op":"slip","segment":3,"in":12.4}

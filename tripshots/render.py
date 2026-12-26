@@ -453,12 +453,15 @@ class TextTrack:
                 pass
             else:
                 own.pop("position", None)
+            if own.get("position") == "auto" and base.get("layout") == "paired":
+                own.pop("position")  # a paired title sits where its preset has it (high up), unless a style says where
             base.update(own)
             self.cfg[kind] = scaled(legible(kind, base) if readable else base)
         self.cfg["text"] = dict(self.cfg["hook"])  # a line someone added in the editor: the hook's lettering
         if plan.get("story"):  # a story reel's hook must read inside the first second
             self.cfg["hook"]["fast_in"] = True
-        self.cfg["caption"] = scaled(legible("caption", {**CAPTION, **{k: v for k, v in (tcfg.get("caption") or {}).items()
+        self.cfg["caption"] = scaled(legible("caption", {**CAPTION, **(preset.get("caption") or {}),
+                                                     **{k: v for k, v in (tcfg.get("caption") or {}).items()
                                                                       if v is not None}}))
         band = int((plan.get("frame") or {}).get("band") or 0)
         self.letterbox = 0 < band < CANVAS.h
@@ -507,9 +510,19 @@ class TextTrack:
                         # only within one full-screen shot: a new skyline mid-title looks like a glitch
                         el = build_location_behind(main, sub, coords, st, min(du, seg_left),
                                                    self.cfg["location"], frame)
+                    lcfg = self.cfg["location"]
+                    if el is None and lcfg.get("layout") == "paired":
+                        from . import pairing
+                        from .scripts import script_of
+                        if script_of(main) or script_of(sub or ""):
+                            lcfg = {**lcfg, "layout": "title", "size": 120, "anim": "slide"}
+                        else:
+                            el = self._clear_of_others(k, lambda pos: pairing.build(
+                                "", st, du, {**lcfg, **({"position": pos} if pos else {})}, frame, self.beats, subj,
+                                parts=("", main, sub or "")), lcfg.get("position"))
                     if el is None:
                         el = self._clear_of_others(k, lambda pos: build_location(
-                            main, sub, coords, st, du, {**self.cfg["location"], **({"position": pos} if pos else {})},
+                            main, sub, coords, st, du, {**lcfg, **({"position": pos} if pos else {})},
                             frame, subj), self.cfg["location"].get("position"))
                 else:
                     cfg = self.cfg[o["type"] if o["type"] in ("cta", "label", "caption", "text") else "hook"]
@@ -523,9 +536,21 @@ class TextTrack:
                     own = isinstance(o.get("style"), dict) and o["style"].get("position") in ("upper", "center", "lower")
                     one_shot = st + du <= float(seg.get("out_start", 0.0)) + float(seg.get("dur", du)) + 0.05
                     avoid = self._subject_rows(seg) if own and one_shot and not cfg.get("fixed") else None
-                    el = self._clear_of_others(k, lambda pos: build_hook(
-                        o["text"], st, du, {**cfg, **({"position": pos, "y": None} if pos else {})}, frame,
-                        self.beats, subj, avoid=None if pos else avoid, lead=o.get("lead")), cfg.get("position"))
+                    if cfg.get("layout") == "paired":
+                        from . import pairing
+                        from .scripts import script_of
+                        if not (o.get("recipe") or o.get("lead") or script_of(o["text"])):
+                            el = self._clear_of_others(k, lambda pos: pairing.build(
+                                o["text"], st, du, {**cfg, **({"position": pos, "y": None} if pos else {})}, frame,
+                                self.beats, subj, avoid=None if pos else avoid, key=o.get("key")), cfg.get("position"))
+                        else:   # a reference's own words, another script: one face, at a line's size
+                            size = (o.get("style") or {}).get("size")
+                            cfg = {**cfg, "font": (o.get("style") or {}).get("font") or cfg.get("small_font"),
+                                   "size": cfg["size"] if size else int(110 * CANVAS.text)}
+                    if el is None:
+                        el = self._clear_of_others(k, lambda pos: build_hook(
+                            o["text"], st, du, {**cfg, **({"position": pos, "y": None} if pos else {})}, frame,
+                            self.beats, subj, avoid=None if pos else avoid, lead=o.get("lead")), cfg.get("position"))
                 self.built[k] = el
                 from .scripts import script_of
                 if self.use_fx and not self.native and not self.baked(k) and not script_of(o.get("text") or ""):

@@ -548,7 +548,8 @@ def apply_choices(plan: dict, ch: dict, cfg: dict) -> list[str]:
             else:
                 e.update({"trans_out": None, "trans_dur": 0.0, "trans_params": {}})
             done.append(f"cut {n}: {name or 'plain cut'}")
-    if cfg.get("text", True):
+    from .pairing import is_paired
+    if cfg.get("text", True) and not is_paired(plan.get("text")):   # (paired titles cut on and off as they are)
         ovs = plan.get("overlays") or []
         for t in ch.get("texts") or []:
             o = ovs[t["index"] - 1]

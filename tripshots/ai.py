@@ -927,7 +927,7 @@ def write_story_copy(backend: Backend, plan: dict, shots_by_id: dict, style: dic
 Format: {fmt}. Places: {', '.join(places) or 'unknown'}.
 What the shots show, in story order: {'; '.join(notes[:10]) or ', '.join(dict.fromkeys(tags))}.{spots}{sound}{model}
 Tone: {style.get('caption', {}).get('tone')}.
-Return ONLY JSON: {{"hooks": [{{"text": "...", "type": "curiosity|pov|number|bold|feeling|tease",
+Return ONLY JSON: {{"hooks": [{{"text": "...", "key": "...", "type": "curiosity|pov|number|bold|feeling|tease",
 "clarity": 0-10, "curiosity": 0-10, "emotion": 0-10, "promise": 0-10}}], "cta": "...", "caption": "...", "hashtags": ["..."]{more}}}
 {rule}
 - hooks: 3 different on-screen opening lines, max 7 words each, readable in one second, never invented facts.
@@ -938,6 +938,8 @@ Return ONLY JSON: {{"hooks": [{{"text": "...", "type": "curiosity|pov|number|bol
   (one day earlier is never "then"). A count is of different things, never of shots: two clips of one geyser are
   one eruption, three shots of one bison are one bison. Score each honestly: clarity (reads at a glance),
   curiosity (makes you stay to see), emotion (makes you feel something), promise (says what staying gets you).
+  key: the one word (two for a name or a number with what it counts) of that line, copied exactly, that carries it
+  and may be set huge on screen: the place, the thing or the surprise, never a filler word.
   No clichés (wanderlust, vibes, paradise, breathtaking).
   {('Use a clearly different angle from: ' + '; '.join(chr(34) + h + chr(34) for h in av) + '.') if av else ''}
 - cta: closing line, max 6 words, worth sending to a friend (e.g. "Send this to your road trip person").
@@ -955,7 +957,7 @@ Return ONLY JSON: {{"hooks": [{{"text": "...", "type": "curiosity|pov|number|bol
             continue
         t = clean_line(str(h["text"]).strip().strip('"'))
         ai_score = sum(float(h.get(k, 5) or 5) for k in ("clarity", "curiosity", "emotion", "promise")) / 4
-        hooks.append({"text": t, "type": str(h.get("type") or "curiosity"),
+        hooks.append({"text": t, "key": str(h.get("key") or "").strip() or None, "type": str(h.get("type") or "curiosity"),
                       "score": round(0.65 * ai_score + 0.35 * _hook_rules(t, fmt), 2)})
     hooks = [h for h in hooks if h["text"] not in av] or hooks
     hooks.sort(key=lambda h: -h["score"])

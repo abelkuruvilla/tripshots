@@ -143,7 +143,7 @@ shots:
 
 ## Typography
 
-Text is animated per frame and timed to the music. Five presets pair fonts with animations (`text.preset` in a style):
+Text is animated per frame and timed to the music. Eight presets pair fonts with animations (`text.preset` in a style):
 
 | Preset | Look |
 |---|---|
@@ -152,6 +152,25 @@ Text is animated per frame and timed to the music. Five presets pair fonts with 
 | `minimal` | Small tracked sans (Montserrat) whose letter-spacing opens up. One-line location with coordinates. |
 | `handwritten` | Marker and script fonts that scale in. |
 | `typewriter` | Monospace, typed letter by letter. |
+| `magazine` | Paired: a tall, narrow serif in capitals and a plain semibold sans, pale yellow. |
+| `classy` | Paired: a formal script and spaced-out sans capitals, warm white. |
+| `playful` | Paired: a soft, fat serif and a grotesque, yellow. |
+
+### Paired fonts
+
+`magazine`, `classy` and `playful` set a line the way good travel reels do: **one key word huge, the other words
+small and tight against it**. The rules were measured on nine reels of one filmmaking couple who teach them:
+
+* **Two typefaces with clear contrast.** A display face for the key word only, a plain sans for the rest. Pick the pair by the mood of the reel.
+* **Size makes the hierarchy.** The small words are a quarter to a third of the key word's size and almost touch it. A long name is stacked, each line as wide as the other ("YOSEMITE / NATIONAL PARK").
+* **One colour for the whole reel**, titles and subtitles, with a crisp black shadow (75 %) instead of a glow. Where the picture has that colour too, the line turns white.
+* **No animation.** Words appear and go on a single frame, the parts of a line on the beat. The reel's opening line is all there from the first frame. `text.motion` and the effects director leave these presets alone.
+
+The AI that writes the hook also names its key word (overlay `key`). Without one, TripShots takes a place, a number
+with what it counts, a name, or the longest word that isn't a filler. Change it with the plan edit
+`{"op": "edit_text", "index": 1, "key": "West"}`. Words copied from a reference reel, and lines in other scripts, keep
+a single face. Use a pair with `--text-preset magazine` or `text: {preset: magazine}` in a style; `pov-hook` uses
+`magazine`.
 
 ### Motion text (HyperFrames)
 

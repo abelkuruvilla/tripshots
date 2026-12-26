@@ -51,7 +51,7 @@ Every command prints its result as JSON on stdout and its progress on stderr, so
 
 ```text
 usage: tripshots make [-h] [-m MUSIC]
-                      [--text-preset {bold,editorial,minimal,handwritten,typewriter}]
+                      [--text-preset {bold,editorial,minimal,handwritten,typewriter,magazine,classy,playful}]
                       [--behind {auto,on,off}]
                       [--text-motion {auto,off,rise,focus,tracking,typewriter,slam,write,cinema,decode,stamp}]
                       [--split-screens {lots,some,off}] [--speed-ramps on|off|KINDS]
@@ -83,7 +83,7 @@ options:
   -h, --help            show this help message and exit
   -m, --music MUSIC     audio file to cut to (mp3/m4a/wav), or an Instagram reel link to use its
                         sound
-  --text-preset {bold,editorial,minimal,handwritten,typewriter}
+  --text-preset {bold,editorial,minimal,handwritten,typewriter,magazine,classy,playful}
                         text look (overrides the style)
   --behind {auto,on,off}
                         location title behind the skyline
@@ -224,7 +224,8 @@ sources (folders are searched recursively, any number of them):
 
 ```text
 usage: tripshots clone [-h] [--variants N] [--look LOOK] [--grade-strength 0-1] [--keep-text]
-                       [--hype] [--text-preset {bold,editorial,minimal,handwritten,typewriter}]
+                       [--hype]
+                       [--text-preset {bold,editorial,minimal,handwritten,typewriter,magazine,classy,playful}]
                        [--no-location]
                        [--text-motion {auto,off,rise,focus,tracking,typewriter,slam,write,cinema,decode,stamp}]
                        [--upload-copy | --no-upload-copy] [-s STYLE] [-o OUT] [-b BACKEND]
@@ -247,7 +248,7 @@ options:
   --grade-strength 0-1
   --keep-text           copy the reference's text word for word
   --hype                add the style's freeze-frame / colour-split effects
-  --text-preset {bold,editorial,minimal,handwritten,typewriter}
+  --text-preset {bold,editorial,minimal,handwritten,typewriter,magazine,classy,playful}
   --no-location         no place names on screen (drops the reference's place titles instead of
                         rewriting them)
   --text-motion {auto,off,rise,focus,tracking,typewriter,slam,write,cinema,decode,stamp}

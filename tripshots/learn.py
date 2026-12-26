@@ -492,7 +492,7 @@ motion:
   video_push: <0-0.1>  # slow zoom on static clips
 color: {{saturation: <0.7-1.4>, contrast: <0.85-1.25>, brightness: <-0.08-0.08>, gamma: <0.85-1.15>, warmth: <-0.15-0.15>, vignette: true|false, sharpen: <0-0.8>}}
 text:
-  preset: bold|editorial|minimal|handwritten|typewriter   # bold = heavy condensed caps popping in on beats; editorial = elegant serif/italic sliding up; minimal = small tracked sans; handwritten = marker/script; typewriter = monospace typed
+  preset: bold|editorial|minimal|handwritten|typewriter|magazine|classy|playful   # bold = heavy condensed caps popping in on beats; editorial = elegant serif/italic sliding up; minimal = small tracked sans; handwritten = marker/script; typewriter = monospace typed; three presets set one key word huge with the other words small and tight against it, hard cuts: magazine = tall narrow serif capitals + plain sans, classy = formal script + light spaced-out capitals, playful = soft fat serif + sans
   hook: {{mode: off|ai, position: auto|upper|center|lower, duration: <sec>}}
   location: {{mode: off|first|each, coords: true|false}}   # coords = small GPS line under the place name
   cta: {{mode: off|ai}}   # closing "save this" style line

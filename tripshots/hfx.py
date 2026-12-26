@@ -43,6 +43,7 @@ PRESET_MOTION = {
     "minimal": {"hook": "focus", "location": "tracking", "cta": "focus", "label": "tracking"},
     "handwritten": {"hook": "write", "location": "write", "cta": "write", "label": "write"},
     "typewriter": {"hook": "typewriter", "location": "typewriter", "cta": "typewriter", "label": "typewriter"},
+    "magazine": {}, "classy": {}, "playful": {},   # paired titles cut on and off: no motion (pairing.py)
 }
 _status: dict = {}
 

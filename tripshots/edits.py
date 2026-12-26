@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 
 from .config import CANVAS, HOME, OUT_FPS
-from .util import ReelError, ffmpeg_base, is_mac, log, read_json, run, write_json
+from .util import ReelError, ffmpeg_base, is_mac, log, read_json, run, sound_map, write_json
 
 MANIFEST_VERSION = 1
 EDITS_DIR = HOME / "edits"
@@ -129,7 +129,7 @@ def package(plan_path: Path, out_dir: Path | None = None, clips: bool = True, st
         mf = pkg / "music.m4a"
         dur, fo = float(plan["duration"]), float(music.get("fade_out", 0.8))
         run(ffmpeg_base() + ["-ss", f"{float(music.get('start', 0)):.3f}", "-t", f"{dur:.3f}", "-i", music["path"],
-                             "-af", f"afade=t=out:st={max(0.0, dur - fo):.3f}:d={fo:.3f}", "-c:a", "aac", "-b:a",
+                             *sound_map(music["path"]), "-vn", "-af", f"afade=t=out:st={max(0.0, dur - fo):.3f}:d={fo:.3f}", "-c:a", "aac", "-b:a",
                              "192k", str(mf)])
         music_row = {"title": music.get("label") or Path(music["path"]).stem, "file": mf.name,
                      "source": music.get("source_url") or Path(music["path"]).name,

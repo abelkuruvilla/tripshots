@@ -967,7 +967,7 @@ def mix_into(video: Path, plan: dict, text_events: list[dict] | None, work: Path
         if mpath and Path(mpath).exists():
             mus = work / "music_window.wav"
             run(ffmpeg_base() + ["-ss", f"{float(plan['music'].get('start', 0)):.3f}", "-t",
-                                 f"{float(plan['duration']):.3f}", "-i", mpath, str(mus)])
+                                 f"{float(plan['duration']):.3f}", "-i", mpath, *sound_map(mpath), str(mus)])
         report["sheet"] = str(sound_sheet(plan, report, mus, res["stem"], video.with_suffix(".sound.jpg")))
     except Exception as e:
         log(f"sound sheet skipped ({e})")

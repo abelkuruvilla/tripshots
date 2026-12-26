@@ -31,7 +31,7 @@ from . import library as lib
 from .util import ffmpeg_base, log, sound_map
 
 VERSION = 1
-AUDIO_VERSION = 2   # the sound estimates alone: a stored shot with older ones has only its sound measured again
+AUDIO_VERSION = 3   # the sound estimates alone: a stored shot with older ones has only its sound measured again
 STRIPS = lib.LIB_DIR / "strips"
 
 

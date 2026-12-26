@@ -114,7 +114,7 @@ def test_a_clip_stored_as_silent_is_listened_to_once_more(tmp_path, monkeypatch)
     """Its sound may have been in a track that couldn't be read then (iPhone Spatial Audio)."""
     for sid, now in (("S051", {"db": -20, "speech": 0.0, "music": 0.0}), ("S052", None)):
         lib.put_analysis(insight._key(_shot(tmp_path, sid, kind="video")), insight.VERSION,
-                         {"v": insight.VERSION, "deep": True, "audio": None})
+                         {"v": insight.VERSION, "deep": True, "audio": None, "audio_v": 2})
         heard = []
         monkeypatch.setattr(insight, "audio", lambda shot, now=now, heard=heard: heard.append(1) or now)
         for _ in range(2):

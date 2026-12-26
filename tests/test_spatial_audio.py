@@ -1,23 +1,25 @@
 """iPhone clips with Spatial Audio carry two sound tracks: normal stereo and Apple's own format, which ffmpeg cannot
 decode and still picks by default (it has more channels). Every reader has to take the stereo one, in either order."""
 import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
 from conftest import ff, needs_ffmpeg
 
-from tripshots import grade, insight, music, refprep, sound, util, watch
+from tripshots import edits, grade, insight, music, refprep, sound, util, watch
 
 pytestmark = needs_ffmpeg
 TONE = 440  # the stereo track; the spatial track plays another note
 
 
-def _spatial(path, spatial_first=False, spatial_only=False, right="c0"):
+def _spatial(path, spatial_first=False, spatial_only=False, right="c0", song=None, dur=4):
     """A clip whose 4-channel track is relabelled as Apple's spatial format (`apac`), as ffmpeg sees an iPhone's."""
     stereo, quad = ["-map", "1:a"], ["-map", "2:a"]
     order = quad if spatial_only else quad + stereo if spatial_first else stereo + quad
-    ff("-f", "lavfi", "-i", "testsrc2=s=640x360:r=30", "-f", "lavfi", "-i", f"sine=f={TONE}:r=48000,volume=4,pan=stereo|c0=c0|c1={right}",
-       "-f", "lavfi", "-i", "sine=f=1500:r=48000,volume=4,pan=quad|c0=c0|c1=c0|c2=c0|c3=c0", "-map", "0:v", *order, "-t", 4,
+    tone = ["-i", song] if song else ["-f", "lavfi", "-i", f"sine=f={TONE}:r=48000,volume=4,pan=stereo|c0=c0|c1={right}"]
+    ff("-f", "lavfi", "-i", "testsrc2=s=640x360:r=30", *tone,
+       "-f", "lavfi", "-i", "sine=f=1500:r=48000,volume=4,pan=quad|c0=c0|c1=c0|c2=c0|c3=c0", "-map", "0:v", *order, "-t", dur,
        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-disposition:a", "default", "-f", "mp4", path)
     raw = path.read_bytes()
     entries = [i for i in range(len(raw)) if raw.startswith(b"mp4a", i) and raw[i - 4:i - 2] == b"\0\0"]
@@ -102,3 +104,16 @@ def test_silent_and_ordinary_clips_still_work(tmp_path):
     assert _streams(watch.make_proxy(str(tmp_path / "plain.mp4"), tmp_path / "b.mp4", 180)) == ["video", "audio"]
     assert sound.clip_audio(str(tmp_path / "silent.mp4"), 0, 1) is None
     assert _file_note(tmp_path / "plain.mp4") == pytest.approx(TONE, abs=5)
+
+
+@pytest.mark.slow
+def test_a_reel_cut_to_it(footage, song, tmp_path):
+    """An iPhone clip as the song: the reel and the package for Edits both carry its stereo track."""
+    from tripshots.pipeline import make
+    clip = _spatial(tmp_path / "IMG_0002.MOV", spatial_first=True, song=song, dur=20)
+    out = tmp_path / "trip.mp4"
+    r = make([footage], str(clip), "beat-montage", out, 6.0, "none", None, None, True, False,
+             source_opts={"watch": "off"}, sound={"sfx": "off", "ambience": "off"}, route_map="off")
+    assert _file_note(out) == pytest.approx(220, abs=5)      # the song's pad, not the spatial track's note
+    pkg = Path(edits.package(Path(r["plan"]), stage=False)["package"])
+    assert _file_note(pkg / "music.m4a") == pytest.approx(220, abs=5)

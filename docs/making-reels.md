@@ -225,6 +225,8 @@ tripshots export reels/NAME.plan.json --otio     # just OpenTimelineIO (pip inst
 
 Import the EDL (Resolve: File → Import → Timeline) or the OTIO, point it at your footage folder, and the cuts, in-points and slow motion line up with the music track. Text, the grade, maps, split screens and the freeze are TripShots' own drawing: they come across as comments and markers, not rebuilt effects.
 
+To change anything by hand without setting up Resolve, `tripshots capcut reels/NAME.plan.json` makes a CapCut project with every shot, title and sound to edit: see [Finish in CapCut](capcut.md).
+
 To finish a reel in Instagram's Edits app instead (text, sound effects and the song stay editable there), see [Finish in Edits](edits.md).
 
 ## Action cams, drones and 360 cameras

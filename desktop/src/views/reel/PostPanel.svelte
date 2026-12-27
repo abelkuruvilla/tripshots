@@ -32,6 +32,34 @@
     }
   });
 
+  // finish it in another editor: a CapCut project, or a folder of parts for Edits
+  let asFilmed = $state(false);
+  let handing = $state(null);     // {kind, id} while it's being made
+  let handed = $state(null);      // {kind, result} | {kind, error}, of this reel
+  let handedFor = $state("");
+  let shown = $derived(handedFor === ed.reel?.plan ? handed : null);
+  $effect(() => {
+    const h = handing;
+    const j = h && app.jobs.find((x) => x.id === h.id);
+    if (j && j.state !== "running") {
+      handing = null;
+      api(`/api/jobs/${h.id}`).then((st) => {
+        handed = st.state === "done" ? { kind: h.kind, result: st.result || {} } : { kind: h.kind, error: st.error || "It didn't work: see Activity" };
+        handedFor = h.plan;
+      }).catch(() => {});
+    }
+  });
+  async function handOver(kind) {
+    try {
+      const plan = ed.reel.plan;
+      const st = await startJob(kind, { plan, colour: asFilmed ? "filmed" : "graded" }, kind === "capcut" ? "CapCut project" : "Edits package");
+      handed = null;
+      handing = { kind, id: st.id, plan };
+    } catch (e) {
+      toast(String(e.message || e), "error");
+    }
+  }
+
   async function write() {
     try {
       const st = await startJob("caption", { plan: ed.reel.plan, tone: tone.trim() || null }, "Write the caption");
@@ -151,10 +179,40 @@
   {/if}
 </section>
 
+<section class="panel">
+  <h2>Finish in another editor</h2>
+  <p class="muted">Every shot, title and sound arrives as its own piece, so you can change anything</p>
+  <div class="row">
+    <button class="btn sm" onclick={() => handOver("capcut")} disabled={!!handing || !reel}>
+      {#if handing?.kind === "capcut"}<span class="spin"></span> Making the project{:else}Make a CapCut project{/if}
+    </button>
+    <button class="btn sm" onclick={() => handOver("edits")} disabled={!!handing || !reel}>
+      {#if handing?.kind === "edits"}<span class="spin"></span> Making the folder{:else}Folder for Edits{/if}
+    </button>
+  </div>
+  <label class="check small"><input type="checkbox" bind:checked={asFilmed} /> Leave out the colours, I'll grade in CapCut</label>
+  <p class="quiet small">Quit CapCut first. Edits can't open projects from other apps, so it gets a folder of clips, titles and sounds to add</p>
+  {#if shown?.error}
+    <p class="warn small">{shown.error}</p>
+  {:else if shown?.result}
+    {@const res = shown.result}
+    <p class="small">
+      {#if shown.kind === "capcut"}Open CapCut: <b>{res.project}</b> is in your projects.
+      {:else}The folder is ready: start with README.txt.{/if}
+      <button class="link" onclick={() => revealItemInDir(res.folder || res.staged || res.package)}>Show it</button>
+    </p>
+    {#if res.notes?.length}
+      <ul class="small quiet notes">{#each res.notes as n}<li>{n}</li>{/each}</ul>
+    {/if}
+  {/if}
+</section>
+
 <style>
   .panel { padding: 20px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line); }
   .panel:last-child { border-bottom: 0; }
   .how { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); }
+  .notes { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+  .check { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
   .how b { color: var(--text); }
   .panel p { margin: 0; }
   .spacer { flex: 1; }

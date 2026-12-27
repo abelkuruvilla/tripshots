@@ -31,6 +31,8 @@ def _video_layout(e: dict, length: float, size: tuple[int, int] | None = None) -
     OW, OH = size or CANVAS.size
     w, h = e["src_w"], e["src_h"]
     lay = e["layout"]
+    if lay == "whole":   # the whole picture at this size, nothing cropped (capcut.py: framed again in the editor)
+        return [f"scale={OW}:{OH}:flags=lanczos"]
     if lay == "blur_fill":
         return [f"split[a][b];[a]scale={OW}:{OH}:force_original_aspect_ratio=increase,crop={OW}:{OH},"
                 f"boxblur=40:2,eq=brightness=-0.08[bg];[b]scale={OW}:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2"]
@@ -136,29 +138,10 @@ def _ease(x: float, name: str | None = None) -> float:
     return ease(name, x)
 
 
-def render_photo_seg(e: dict, length: float, color: dict, zoom: float, out: Path,
-                     size: tuple[int, int] | None = None) -> None:
-    """Smooth sub-pixel Ken Burns rendered in Python, piped to ffmpeg."""
-    pad = []
-    size = size or CANVAS.size
-    if e.get("_band") and size == CANVAS.size:  # cinematic letterbox
-        size = (CANVAS.w, int(e["_band"]))
-        pad = [f"pad={CANVAS.w}:{CANVAS.h}:0:{(CANVAS.h - size[1]) // 2}:black"]
-    if e.get("_box") and size == CANVAS.size:  # a page (pages.py): the shot in its window, on paper
-        bw, bh, bx, by, bg = e["_box"]
-        size = (int(bw), int(bh))
-        pad = [f"pad={CANVAS.w}:{CANVAS.h}:{int(bx)}:{int(by)}:{bg}"]
+def photo_windows(e: dict, W: int, H: int, n: int, length: float, zoom: float, size: tuple[int, int]):
+    """A photo's Ken Burns move: per frame the part of a W x H picture on screen (x0, y0, x1, y1) and its turn in
+    degrees, and the move used."""
     OW, OH = size
-    im = Image.open(e["still"]).convert("RGB")
-    W, H = im.size
-    # pre-scale (high quality) so the cover area is ~1.1x output: per-frame warps then
-    # stay close to 1:1, which keeps them sharp, alias-free and fast
-    target_h = OH * 1.1 if W / H > OW / OH else (OW * 1.1) * H / W
-    if H > target_h * 1.02:
-        f = target_h / H
-        im = im.resize((int(W * f), int(H * f)), Image.Resampling.LANCZOS)
-        W, H = im.size
-    src = np.asarray(im)
     ar = OW / OH
     if W / H > ar:
         ch, cw = H, H * ar
@@ -179,7 +162,6 @@ def render_photo_seg(e: dict, length: float, color: dict, zoom: float, out: Path
         bw_px = max(1.0, (sb["x1"] - sb["x0"]) * W * 1.12)
         bh_px = max(1.0, (sb["y1"] - sb["y0"]) * H * 1.12)
         zoom = max(1.04, min(zoom, cw / bw_px, ch / bh_px)) if zoom > 1.04 else zoom
-    n = _frames(length)
     frames_kw = []
     rots = []
     for k in range(n):
@@ -221,6 +203,34 @@ def render_photo_seg(e: dict, length: float, color: dict, zoom: float, out: Path
         y0 = max(0.0, min(H - bh, cy - bh / 2))
         frames_kw.append((x0, y0, x0 + bw, y0 + bh))
         rots.append(rot)
+    return frames_kw, rots, mode
+
+
+def render_photo_seg(e: dict, length: float, color: dict, zoom: float, out: Path,
+                     size: tuple[int, int] | None = None) -> None:
+    """Smooth sub-pixel Ken Burns rendered in Python, piped to ffmpeg."""
+    pad = []
+    size = size or CANVAS.size
+    if e.get("_band") and size == CANVAS.size:  # cinematic letterbox
+        size = (CANVAS.w, int(e["_band"]))
+        pad = [f"pad={CANVAS.w}:{CANVAS.h}:0:{(CANVAS.h - size[1]) // 2}:black"]
+    if e.get("_box") and size == CANVAS.size:  # a page (pages.py): the shot in its window, on paper
+        bw, bh, bx, by, bg = e["_box"]
+        size = (int(bw), int(bh))
+        pad = [f"pad={CANVAS.w}:{CANVAS.h}:{int(bx)}:{int(by)}:{bg}"]
+    OW, OH = size
+    im = Image.open(e["still"]).convert("RGB")
+    W, H = im.size
+    # pre-scale (high quality) so the cover area is ~1.1x output: per-frame warps then
+    # stay close to 1:1, which keeps them sharp, alias-free and fast
+    target_h = OH * 1.1 if W / H > OW / OH else (OW * 1.1) * H / W
+    if H > target_h * 1.02:
+        f = target_h / H
+        im = im.resize((int(W * f), int(H * f)), Image.Resampling.LANCZOS)
+        W, H = im.size
+    src = np.asarray(im)
+    n = _frames(length)
+    frames_kw, rots, mode = photo_windows(e, W, H, n, length, zoom, size)
     mover = None
     if e.get("parallax") and (size == CANVAS.size or pad):
         from . import parallax
@@ -312,26 +322,28 @@ def render_popout_seg(e: dict, length: float, color: dict, out: Path) -> bool:
     return True
 
 
-def render_retimed_seg(e: dict, length: float, color: dict, out: Path, lead: float = 0.0) -> None:
+def render_retimed_seg(e: dict, length: float, color: dict, out: Path, lead: float = 0.0,
+                       size: tuple[int, int] | None = None) -> None:
     """Speed ramps and smooth slow motion (retime.py): render the source at real time (at its own frame
     rate, up to 60, so 60 fps clips give real slow motion), then pick the frame for every output frame:
     fast parts average the frames they pass (motion blur), slow parts are made of in-between frames
     (optical flow, or a cross-fade with smooth: blend)."""
     from . import retime
     n = _frames(length)
+    W, H = size or CANVAS.size
     rate = float(min(60.0, max(OUT_FPS, round(float(e.get("fps") or OUT_FPS)))))
     k = retime.seg_keys(e, length, lead)
     pos = retime.positions(k, n, rate, OUT_FPS)
     src_frames = int(math.ceil(pos[-1])) + 3
     smooth = e.get("smooth", "flow")
     tmp = out.with_name(out.stem + ".src.mp4")
-    render_video_seg({**e, "speed": 1.0, "ramp": None}, src_frames / rate, color, tmp, rate=rate)
+    render_video_seg({**e, "speed": 1.0, "ramp": None}, src_frames / rate, color, tmp, size=size, rate=rate)
     rd = subprocess.Popen(ffmpeg_base() + ["-i", str(tmp), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    cmd = ffmpeg_base() + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{CANVAS.w}x{CANVAS.h}", "-r", str(OUT_FPS),
+    cmd = ffmpeg_base() + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(OUT_FPS),
                            "-i", "-"] + _enc() + [str(out)]
     wr = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    size = CANVAS.w * CANVAS.h * 3
+    nbytes = W * H * 3
     buf: dict[int, np.ndarray] = {}
     flows: dict = {}
     read = -1
@@ -340,17 +352,17 @@ def render_retimed_seg(e: dict, length: float, color: dict, out: Path, lead: flo
     def get(i: int) -> np.ndarray:
         nonlocal read, last
         while read < i:
-            b = rd.stdout.read(size)
-            if len(b) < size:
+            b = rd.stdout.read(nbytes)
+            if len(b) < nbytes:
                 break
             read += 1
-            last = np.frombuffer(b, np.uint8).reshape(CANVAS.h, CANVAS.w, 3)
+            last = np.frombuffer(b, np.uint8).reshape(H, W, 3)
             buf[read] = last
         for old in [j for j in buf if j < i - 10]:
             del buf[old]
         for old in [j for j in flows if j < i - 1]:
             del flows[old]
-        return buf.get(i, last if last is not None else np.zeros((CANVAS.h, CANVAS.w, 3), np.uint8))
+        return buf.get(i, last if last is not None else np.zeros((H, W, 3), np.uint8))
 
     try:
         prev = 0.0

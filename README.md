@@ -30,6 +30,7 @@ your footage ─► find shots ─► AI judges each shot ─► beats of the so
 - **Looks finished:** per-shot colour grading, transitions on the beat, animated text, titles behind the skyline, split screens, speed ramps, freeze-frames, animated route maps, real sound effects and ambience.
 - **Knows the trends:** an effects director picks transitions, text motion and the big trend moves for each reel (the flash zoom, freeze-frame intro, clone trail, colour pop, photo wall, backdrop swap, camera roll opener), and two page layouts: your shots as prints on paper, or a clip per place over the trip's route map ([the effects library](docs/effects.md)).
 - **Yours to change:** every reel is a readable `plan.json` with a storyboard. Swap a shot, change the hook, re-render; or open it in DaVinci Resolve / Premiere (EDL, OpenTimelineIO).
+- **Finish it by hand in CapCut:** turn any reel into a CapCut project, with every shot, title, zoom, transition and sound there to change ([how](docs/capcut.md)).
 - **Finish in Instagram's Edits:** hand the reel to the Edits Mac app with the hard parts baked in and the text, sound effects and song left editable, so you post with Instagram's licensed music ([how](docs/edits.md)).
 - **Analyses footage on its own:** `tripshots analyze` describes every photo and clip (caption, tags, subjects, scene, light, people, text, landmark, aesthetic, focus, colours, near-duplicates, camera, place, trip) into documented JSON that reels, other apps (collages, albums) and other AI tasks reuse ([format](docs/analysis.md)).
 - **Remembers your footage:** each file is analysed and judged once, by content, so later reels from the same footage are quick, and a series of reels from one trip uses different shots each time.
@@ -137,6 +138,7 @@ contact sheets and storyboards come back as images so the agent can see what it 
 | [Analysing footage](docs/analysis.md) | Describe everything on its own, in a format other apps read |
 | [AI agents](docs/agents.md) · [MCP tools](docs/mcp-tools.md) | MCP server, agent skill, `ask` |
 | [Look and motion](docs/look-and-motion.md) · [Colour](docs/colour.md) · [Sound](docs/sound.md) · [Clone](docs/clone.md) | What TripShots can do on screen and in the mix |
+| [Finish in CapCut](docs/capcut.md) | Open a reel as a CapCut project and change anything |
 | [Finish in Edits](docs/edits.md) | Hand a reel to Instagram's Edits app to finish and post |
 | [Commands](docs/cli.md) · [plan.json](docs/plan-format.md) · [Styles](docs/styles.md) · [Configuration](docs/configuration.md) | Reference |
 | [Privacy](docs/privacy.md) · [Architecture](docs/architecture.md) · [Troubleshooting](docs/troubleshooting.md) | |

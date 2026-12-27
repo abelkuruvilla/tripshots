@@ -122,6 +122,8 @@ async function onFinished(id) {
     if (res.question) toast(`${what}: one question for you`, "info", { label: "Answer", run: () => (app.view = "make") });
     else toast(plan ? (st.kind === "render" ? `${what} rendered` : "Your reel is ready") : `${what}: done`, "ok",
                plan && app.reel !== plan ? { label: "Open", run: () => openReel(plan) } : null);
+  } else if (st.kind === "capcut") {
+    toast(`“${res.project}” is in CapCut`, "ok");
   } else if (st.kind !== "caption") {
     toast(`${what}: done`, "ok");
   }

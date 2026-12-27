@@ -33,8 +33,22 @@ This renders the picture without the native text and without audio, and writes `
 
 On a Mac with Edits installed, the package is also copied into Edits' sandbox
 (`~/Library/Containers/com.burbn.basel.mac/Data/tmp/tripshots/`), because Edits can only open files there.
-`--no-stage` skips that and `--no-clips` writes only `picture.mp4`. In the app, every planned or rendered reel has a
-**Send to Edits** button.
+`--no-stage` skips that and `--no-clips` writes only `picture.mp4`. In the terminal app, every planned or rendered reel
+has a **Send to Edits** button.
+
+### Change the cuts and framing too
+
+```bash
+tripshots edits package reels/NAME.plan.json --editable
+```
+
+Edits can't open a project made by another app, so there is no "Edits project" to export. `--editable` is the closest
+thing: the package also gets `editable/`, with every shot as its own clip showing the whole picture (nothing cropped
+away) and about a second of spare footage at both ends. `README.txt` and `manifest.json` (`editable_clips`) say where
+each one starts, how far in to begin, its speed, where the picture sits and which transition followed. Lay those on the
+timeline instead of `clips/` and you can trim, reframe and add your own transitions. The colours are in the clips.
+In the app: the reel's **Post** tab, **Folder for Edits**. For a project that opens ready-made, use
+[CapCut](capcut.md).
 
 ## 2. Put it in Edits
 

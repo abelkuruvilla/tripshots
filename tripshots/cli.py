@@ -425,13 +425,23 @@ def cmd_people(a):
     print(json.dumps(res, indent=2))
 
 
+def cmd_capcut(a):
+    from . import capcut
+    if a.status or not a.plan:
+        res = capcut.status(a.drafts)
+    else:
+        res = capcut.export(Path(a.plan), name=a.name, drafts=a.drafts, colour=a.colour, text_as=a.text_as,
+                            workers=a.workers)
+    print(json.dumps(res, indent=2))
+
+
 def cmd_edits(a):
     from . import edits
     if a.action == "package":
         if not a.target:
             raise util.ReelError("usage: tripshots edits package <NAME.plan.json>")
         res = edits.package(Path(a.target), Path(a.out) if a.out else None, clips=not a.no_clips, stage=a.stage,
-                            workers=a.workers)
+                            workers=a.workers, editable=a.editable)
     elif a.action == "tools":
         res = edits.tools(a.url, a.token)
     elif a.action == "probe":
@@ -998,6 +1008,18 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("args", nargs="*", help="add: <name> <photos...>; name: <cluster> <name>; discover/who: [folders]")
     pp.set_defaults(fn=cmd_people)
 
+    cc = sub.add_parser("capcut", help="finish a reel in CapCut: a new CapCut project with clips, words and sound to edit")
+    cc.add_argument("plan", nargs="?", help="NAME.plan.json")
+    cc.add_argument("-n", "--name", help="the project's name in CapCut (default: the reel's)")
+    cc.add_argument("--colour", choices=["graded", "filmed"], default="graded",
+                    help="graded: TripShots' colours are in the clips; filmed: colour them yourself in CapCut")
+    cc.add_argument("--text-as", choices=["text", "image"], default="text",
+                    help="text: words you can retype; image: pictures with TripShots' exact lettering")
+    cc.add_argument("--drafts", metavar="FOLDER", help="CapCut's projects folder, if it isn't in the usual place")
+    cc.add_argument("--status", action="store_true", help="only say whether CapCut is ready for a project")
+    cc.add_argument("--workers", type=int, default=2)
+    cc.set_defaults(fn=cmd_capcut)
+
     ed = sub.add_parser("edits", help="finish a reel in Instagram's Edits app (Mac): package / tools / probe / push")
     ed.add_argument("action", choices=["package", "tools", "probe", "push"],
                     help="package: picture + clips + text + audio for Edits; tools: list Edits' automation tools; "
@@ -1005,6 +1027,8 @@ def build_parser() -> argparse.ArgumentParser:
     ed.add_argument("target", nargs="?", help="package: NAME.plan.json; push: the NAME.edits folder")
     ed.add_argument("-o", "--out", help="package: folder to write (default NAME.edits next to the plan)")
     ed.add_argument("--no-clips", action="store_true", help="package: only the full picture, not one clip per shot")
+    ed.add_argument("--editable", action="store_true",
+                    help="package: also each shot uncropped with spare footage, to change cuts and framing in Edits")
     ed.add_argument("--stage", action=argparse.BooleanOptionalAction, default=None,
                     help="package: also copy it where the sandboxed Edits app can open it (default: on a Mac with Edits)")
     ed.add_argument("--picture", action="store_true", help="push: one video clip instead of one per shot")

@@ -43,9 +43,10 @@ NATIVE_TYPES = ("hook", "location", "cta", "label", "caption", "text")
 
 # ================================================================== package
 def package(plan_path: Path, out_dir: Path | None = None, clips: bool = True, stage: bool | None = None,
-            workers: int = 2) -> dict:
-    """Render the picture (everything except native text and audio) and write an Edits package."""
-    from . import sound
+            workers: int = 2, editable: bool = False) -> dict:
+    """Render the picture (everything except native text and audio) and write an Edits package. `editable` adds each
+    shot as an uncropped clip with spare footage at both ends (handoff.py), to cut, frame and join by hand."""
+    from . import handoff, sound
     from .pipeline import load_plan
     from .render import render
     plan_path = Path(plan_path).resolve()
@@ -86,6 +87,23 @@ def package(plan_path: Path, out_dir: Path | None = None, clips: bool = True, st
                               "shot_id": s.get("shot_id"), "source": Path(str(s.get("src") or "")).name or None,
                               "transition_out": s.get("trans_out") or ("in-camera whip" if s.get("incam_out") else None),
                               "note": s.get("note") or ""})
+
+    loose, loose_notes = [], []
+    if editable:
+        (pkg / "editable").mkdir()
+        tl = handoff.build(plan, work, pkg / "editable", workers=workers, only_clips=True)
+        loose_notes = tl["notes"]
+        for c in tl["clips"]:
+            loose.append({
+                "file": c["file"].relative_to(pkg).as_posix(), "start": round(c["start"], 4),
+                "duration": round(c["dur"], 4), "kind": c["kind"], "trim_start": round(c["in"], 4),
+                "speed": round(c["speed"], 4), "width": c["w"], "height": c["h"],
+                # where the picture sits: its middle (0..1 of the frame) and its width against the frame's
+                "place": [{"t": round(k["t"], 3), "x": round(k["x"] / tl["w"], 4), "y": round(k["y"] / tl["h"], 4),
+                           "width": round(k["k"] * c["w"] / tl["w"], 4), "turn": round(k["rot"], 2)}
+                          for k in c["keys"]],
+                "transition_out": (c["transition"] or {}).get("name"), "finished": c["baked"],
+                "shot_id": c["shot_id"]})
 
     # 3. text: as data (to add as Edits text) and as transparent PNGs (TripShots' exact look)
     text_rows, baked = [], []
@@ -149,12 +167,15 @@ def package(plan_path: Path, out_dir: Path | None = None, clips: bool = True, st
         "beats": [round(float(b), 3) for b in plan.get("beats") or []],
         "picture": {"file": picture.name, "contains": ["colour grade", "motion and transitions", "effects",
                                                        "split screens", *baked]},
-        "clips": clip_rows, "texts": text_rows, "audio": audio_rows, "music": music_row,
+        "clips": clip_rows, "editable_clips": loose, "editable_notes": loose_notes, "texts": text_rows, "audio": audio_rows, "music": music_row,
         "caption": (plan_path.with_name(name + ".caption.txt").read_text().strip()
                     if plan_path.with_name(name + ".caption.txt").exists() else None),
         "assemble": [
             "New 9:16 project.",
             "Video: either picture.mp4 at 0:00, or the clips in order, each at its 'start' (they butt together).",
+            *(["To change cuts, framing or transitions yourself: use 'editable_clips' instead. Each is the whole "
+               "picture with spare footage at both ends: start it at 'trim_start', set 'speed', size and move it to "
+               "'place', and add your own transitions."] if loose else []),
             "Text: each entry of 'texts' as Edits text at its start for its duration (or its PNG at 'box').",
             "Audio: sound-effects.wav at 0:00.",
             "Music: the song from Edits' library starting at music.song_start (or music.m4a at 0:00).",
@@ -163,7 +184,7 @@ def package(plan_path: Path, out_dir: Path | None = None, clips: bool = True, st
     write_json(pkg / "manifest.json", manifest)
     (pkg / "README.txt").write_text(_readme(manifest))
     res = {"package": str(pkg), "manifest": str(pkg / "manifest.json"), "picture": str(picture),
-           "clips": len(clip_rows), "texts": len(text_rows), "audio": [a["file"] for a in audio_rows],
+           "clips": len(clip_rows), "editable": len(loose), "texts": len(text_rows), "notes": loose_notes, "audio": [a["file"] for a in audio_rows],
            "music": music_row and music_row["title"]}
     if stage is None:
         stage = is_mac() and STAGE.parent.exists()
@@ -203,6 +224,19 @@ def _readme(m: dict) -> str:
         L += ["", f"Music: \"{m['music']['title']}\" from {m['music']['song_start']:.2f}s of the song."]
     if m["clips"]:
         L += ["", "Clips:"] + [f"  {c['start']:6.2f}s  {c['file']}  ({c.get('source') or ''})" for c in m["clips"]]
+    if m.get("editable_clips"):
+        L += ["", "Editable clips (whole picture, spare footage at both ends):"]
+        for c in m["editable_clips"]:
+            how = [f"{c['duration']:.2f}s long"]
+            if c["trim_start"]:
+                how.append(f"begin {c['trim_start']:.2f}s in")
+            if abs(c["speed"] - 1) > 1e-3:
+                how.append(f"speed {c['speed']:g}x")
+            if c["transition_out"]:
+                how.append(f"then {c['transition_out']}")
+            if c["finished"]:
+                how.append(f"finished: {c['finished']}")
+            L.append(f"  {c['start']:6.2f}s  {c['file']}  ({', '.join(how)})")
     return "\n".join(L) + "\n"
 
 
@@ -279,7 +313,8 @@ STEPS = {  # step: (words in the tool name/description, the arguments it needs)
 ARGS = {
     "file": ["path", "filepath", "file", "url", "uri", "filename", "source"],
     "media": ["mediaid", "assetid", "media", "asset", "clipid", "id", "itemid"],
-    "start": ["start", "starttime", "at", "time", "offset", "position", "timelinestart", "startseconds", "startms"],
+    "start": ["start", "starttime", "at", "time", "offset", "position", "timelinestart", "startseconds", "startms",
+              "atseconds"],
     "duration": ["duration", "length", "durationseconds", "durationms"],
     "text": ["text", "content", "string", "value", "title"],
     "project": ["projectid", "project"],

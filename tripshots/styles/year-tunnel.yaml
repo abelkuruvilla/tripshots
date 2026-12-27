@@ -1,0 +1,31 @@
+name: year-tunnel
+description: Your year as a tunnel of photos, in one unbroken shot. You stand with your back to the camera, arms out, a black silhouette, while hundreds of pictures from the footage stream past you along the walls of a round tunnel. Over your head the year is caught half-way through turning into the next one, and a small counter runs from day 1 to day 365. Upright.
+direction: "One drawn shot, not a montage: no cuts, no transitions, a steady speed from the first frame to the last. It needs many good pictures (a few hundred is best) and one picture of a whole person, best from behind with their arms out. No words but the year and the day counter."
+duration: {target: 28, min: 10, max: 40}
+frame: {output: vertical}
+title_sequence:
+  scene: tunnel
+  pictures: 365        # at most this many different ones
+  person: auto         # off = nobody stands in it
+  counter: "on"        # 1/365 .. 365/365
+  next: auto           # the year it turns into; "off" = the year alone
+  # year: "2026"       # else the year most of the footage was filmed in
+shots: {min_score: 5, slowmo: false, stabilize: "off", fresh: 0}   # (a year shows its best, seen before or not)
+story: {arc: "off", captions: "off"}
+transitions:
+  palette: {calm: [], medium: [], intense: []}
+  density: 0.0
+grade: {look: natural, strength: 0.6, ai: false}   # (hundreds of small pictures: measured, not sent to the AI)
+color: {saturation: 1.05, contrast: 1.04, brightness: 0.0, gamma: 1.0, warmth: 0.0, vignette: false, sharpen: 0.0}
+text:
+  preset: minimal
+  hook: {mode: "off"}
+  location: {mode: "off"}
+  cta: {mode: "off"}
+sound: {ambience: "off"}   # (the song alone, as nothing here was filmed in one place)
+caption: {tone: 'looking back on a year, first person, warm', hashtags: 8}
+motion: {beat_punch: 0.0, shake_on_drop: false, freeze: false, rgb_split: 0.0}
+effects: {use: "off"}
+panels: {use: 0.0}
+velocity: {use: 0.0}
+speed: {ramps: [], fast: 0.0, drop: "off", smooth: flow}

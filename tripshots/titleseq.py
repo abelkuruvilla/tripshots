@@ -9,6 +9,8 @@
 Each act is one slot of the plan: a segment with `panel: "scene"` (so everything that edits single shots leaves it
 alone), `scene` {kind, dur, ...its timings in seconds, words and colours} and `clips` (the shots it shows, coloured by
 the grade like any others). render.py draws a scene once into its slot's cached clip (render_scene).
+
+A fourth scene, the tunnel (tunnel.py, style `year-tunnel`: `title_sequence.scene: tunnel`), fills a reel by itself.
 """
 from __future__ import annotations
 
@@ -703,7 +705,11 @@ def frames(e: dict, times: list[float], size, color: dict, work: Path, lead: flo
         act = Letters(sc, clips, size, color, work, lead, quick)
         work_of = lambda t: (act.draw, (t, act.pictures(t)))          # noqa: E731  (clips are read in order here)
     else:
-        act = {"flip": Flip, "lineup": Lineup}[sc["kind"]](sc, clips, size, color, work)
+        if sc["kind"] == "tunnel":
+            from .tunnel import Tunnel
+            act = Tunnel(sc, clips, size, color, work, quick)
+        else:
+            act = {"flip": Flip, "lineup": Lineup}[sc["kind"]](sc, clips, size, color, work)
         work_of = lambda t: (act.draw, (t,))                          # noqa: E731
     try:
         with ThreadPoolExecutor(workers) as ex:
@@ -726,9 +732,12 @@ def preview(plan: dict, seg: dict, times: list[float], size: tuple[int, int]) ->
     return list(frames(seg, times, size, color, Path(plan.get("work") or "."), quick=True))
 
 
-def edit(seg: dict, ed: dict) -> str:
+def edit(seg: dict, ed: dict, shots: dict | None = None, style: dict | None = None) -> str:
     """One change to a scene's words or people (planedit `scene`). Returns what was done; ValueError when it can't be."""
     sc = seg.get("scene") or {}
+    if sc.get("kind") == "tunnel":
+        from . import tunnel
+        return tunnel.edit(seg, ed, shots, style)
     done = []
     if any(k in ed for k in ("name", "when", "remove", "person")):
         who = sc.get("people") or []
@@ -1002,10 +1011,19 @@ def _spread(pool: list[dict], n: int, skip: set) -> list[dict]:
     return [min(left[a:b], key=lambda s: rank[s["id"]]) for a, b in zip(cut, cut[1:]) if b > a]
 
 
+def unbroken(style: dict) -> bool:
+    """Is the whole reel one scene (the tunnel) instead of the three acts?"""
+    cfg = style.get("title_sequence")
+    return isinstance(cfg, dict) and cfg.get("scene") == "tunnel"
+
+
 def build(shots: list[dict], grid: dict, style: dict, canvas, no_place: bool = False) -> list[dict]:
     """The plan's segments: one per act. Without enough pictures of one person the line-up is left out and the flip
     and the letters share its time."""
     cfg = style.get("title_sequence") if isinstance(style.get("title_sequence"), dict) else {}
+    if unbroken(style):
+        from . import tunnel
+        return tunnel.build(shots, grid, style)
     acts = slots(grid, style)
     beat = float(grid["beat_len"])
     beats = [float(b) for b in grid["beats"]]
@@ -1133,4 +1151,5 @@ def words_on(seg: dict) -> list[str]:
     """Every word a scene puts on screen (for the plan's readers and the text checks)."""
     sc = seg.get("scene") or {}
     out = [w for p in sc.get("people") or [] for w in (p.get("name"), p.get("when")) if w]
-    return out + [w for w in (sc.get("year"), sc.get("word"), sc.get("handle")) if w and sc.get("kind") == "letters"]
+    return out + [w for w in (sc.get("year"), sc.get("word"), sc.get("handle")) if w and sc.get("kind") == "letters"
+                  ] + [w for w in (sc.get("year"), sc.get("next")) if w and sc.get("kind") == "tunnel"]

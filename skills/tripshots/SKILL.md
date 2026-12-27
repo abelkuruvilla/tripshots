@@ -72,14 +72,20 @@ For the post, `tripshots caption <plan>` (MCP `write_caption`) writes a caption 
 keywords and alt text into `NAME.caption.txt` / `NAME.social.json`.
 Offer one concrete follow-up ("a 15 s version", "open on the waterfall").
 
-## 5. Finishing in Instagram's Edits (optional)
+## 5. Finishing by hand in CapCut (optional)
+When the user wants control TripShots doesn't have: `tripshots capcut <plan>` (MCP `capcut_project`) adds a CapCut
+project with clips, keyframes, transitions, texts and sound tracks. CapCut must be installed, opened once, and closed.
+Tell them what the result's `notes` list as finished clips or not carried over (docs/capcut.md).
+
+## 6. Finishing in Instagram's Edits (optional)
 When the user wants to finish or post in Edits, or wants Instagram's licensed song: `tripshots edits package <plan>`
 (MCP `edits_package`). It renders the picture with grade, motion, transitions, maps and skyline titles baked in, and
 writes clips per shot, texts, `sound-effects.wav`, the song and `manifest.json`. If Edits' own MCP tools are connected
 too, read the manifest, check the Edits tools you actually have, and build: new project in the manifest's size (9:16, or 16:9 for a horizontal reel); clips at their `start`
 (or `picture.mp4` at 0); each text as Edits text at its start/duration; `sound-effects.wav` at 0; the song from Edits'
 library at `music.song_start`. Use the `staged` copy (Edits only opens files in its sandbox). Check preview frames
-against the storyboard. Don't export or post unless asked. Otherwise `tripshots edits push` (needs a confirmed mapping,
+against the storyboard. Don't export or post unless asked. When they want to change cuts or framing in
+Edits, add `--editable` and use `editable_clips`. Otherwise `tripshots edits push` (needs a confirmed mapping,
 see docs/edits.md), or give the user README.txt to do it by hand.
 
 Plain-language shortcut without an agent: `tripshots ask "a reel about my days in Yellowstone"`.

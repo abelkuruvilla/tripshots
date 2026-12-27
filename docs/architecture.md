@@ -59,6 +59,7 @@ NAME.mp4 + cover, caption, .edl, .storyboard.md, sound sheet, upload copy
 | `popout.py` | Pop-out frames (rembg cut-outs) |
 | `watch.py` | Optional Gemini video watching; local whip-pan detection |
 | `export.py` | EDL, OpenTimelineIO, storyboard.md |
+| `handoff.py`, `capcut.py`, `edits.py` | A reel in editable pieces; a CapCut project of it; a package for Edits |
 | `catalog.py` | Finding footage by place / dates / people; trips; selections |
 | `analysis.py` | The standalone analyzer: technical metrics, camera, near-duplicates, records in `tripshots.media/1` (schemas/media.schema.json), `load` / `query` |
 | `people.py` | Local face detection and recognition (YuNet + SFace) |

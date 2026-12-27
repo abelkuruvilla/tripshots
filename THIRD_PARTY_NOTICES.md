@@ -44,6 +44,13 @@ SOFTWARE.
 The sound-design rules (what gets a sound, alignment, restraint) follow the `real-sound` skill of
 [earshot](https://github.com/Leonxlnx/earshot) (MIT).
 
+## Formats learned from others
+
+CapCut doesn't document its project files. TripShots writes them with its own code; the shape of the files
+(`tripshots/schemas/capcut_draft.json`) and the ids of CapCut's transitions come from what these projects published:
+[capcut-cli](https://github.com/renezander030/capcut-cli) (MIT), with the CapCut project its users contributed,
+[mcp-cut](https://github.com/jiyeeeah/mcp-cut) (MIT) and [pyCapCut](https://github.com/GuanYixuan/pyCapCut).
+
 ## Downloaded when you use a feature (not included)
 
 | What | When | Licence |

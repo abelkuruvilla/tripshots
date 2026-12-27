@@ -489,6 +489,22 @@ YYYY-MM-DD. Returns compact records (full=true for the whole tripshots.media/1 r
 | `full` | boolean | false |
 | `limit` | integer | 30 |
 
+## capcut_project
+
+Make a CapCut project of a planned reel on this computer, for someone who wants to finish it by hand: every
+shot a clip with its whole picture and spare footage, the crop and zooms as keyframes, CapCut transitions, words
+that can be retyped, the song, sound effects and ambience on their own tracks. CapCut must be installed, opened
+once before, and closed now. colour: graded | filmed (no colours, to grade in CapCut); text_as: text | image
+(TripShots' exact lettering, not retypable). Takes a few minutes: returns a job. Tell the user what `notes` in
+the result lists as finished clips or not carried over.
+
+| Parameter | Type | Default |
+|---|---|---|
+| `plan` | string | **required** |
+| `name` | string/null | null |
+| `colour` | string | "graded" |
+| `text_as` | string | "text" |
+
 ## edits_package
 
 Prepare a planned reel for Instagram's Edits app (Mac): renders the picture with everything only TripShots
@@ -500,11 +516,14 @@ Then either call edits_push, or, if the Edits MCP tools are connected to you as 
 manifest.json: new project in the manifest's width x height (9:16, or 16:9 for a horizontal reel); clips at their starts (or picture.mp4 at 0); each text as Edits text at its
 start/duration; sound-effects.wav at 0; the song from Edits' library at music.song_start. Use paths under
 'staged' when present (Edits can only open files in its own container). Don't export or post unless asked.
+editable: also each shot uncropped with spare footage at both ends ('editable_clips': trim, speed, place), for
+someone who wants to change cuts, framing and transitions in Edits.
 
 | Parameter | Type | Default |
 |---|---|---|
 | `plan` | string | **required** |
 | `clips` | boolean | true |
+| `editable` | boolean | false |
 
 ## edits_status
 

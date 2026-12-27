@@ -482,6 +482,15 @@ def job_args(kind: str, b: dict) -> tuple[list[str], str]:
             return ["looks", "remove"] + ([s("name")] if b.get("name") else []) + \
                 (["--pack", s("pack")] if b.get("pack") else []), "Remove looks"
         raise ReelError("looks: fetch, add or remove")
+    if kind == "capcut":   # a CapCut project of the reel (capcut.py)
+        args = ["capcut", str(_plan(s("plan")))]
+        if b.get("colour") == "filmed":
+            args += ["--colour", "filmed"]
+        if b.get("text_as") == "image":
+            args += ["--text-as", "image"]
+        return args, Path(s("plan")).name
+    if kind == "edits":   # a folder for Instagram's Edits, with the uncut clips too
+        return ["edits", "package", str(_plan(s("plan"))), "--editable"], Path(s("plan")).name
     if kind == "caption":
         return ["caption", str(_plan(s("plan")))] + (["--tone", s("tone")] if b.get("tone") else []) + \
             (["--extra", s("extra")] if b.get("extra") else []), Path(s("plan")).name

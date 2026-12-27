@@ -39,6 +39,7 @@ Every command prints its result as JSON on stdout and its progress on stderr, so
 | [`trips`](#trips) | your footage grouped into trips (dates, places, counts) |
 | [`footage`](#footage) | show or set the folders `find` and agents search by default |
 | [`people`](#people) | recognise people in your footage (on this computer): add me / discover / name |
+| [`capcut`](#capcut) | finish a reel in CapCut: a new CapCut project with clips, words and sound to edit |
 | [`edits`](#edits) | finish a reel in Instagram's Edits app (Mac): package / tools / probe / push |
 | [`analyze`](#analyze) | analyse photos and videos on their own (no reel): what's in them, quality, people, places -> media.jsonl for TripShots and other apps |
 | [`ask`](#ask) | plain language: tripshots ask "a reel about my days in Yellowstone" |
@@ -832,10 +833,34 @@ options:
   -h, --help            show this help message and exit
 ```
 
+## capcut
+
+```text
+usage: tripshots capcut [-h] [-n NAME] [--colour {graded,filmed}] [--text-as {text,image}]
+                        [--drafts FOLDER] [--status] [--workers WORKERS]
+                        [plan]
+
+positional arguments:
+  plan                  NAME.plan.json
+
+options:
+  -h, --help            show this help message and exit
+  -n, --name NAME       the project's name in CapCut (default: the reel's)
+  --colour {graded,filmed}
+                        graded: TripShots' colours are in the clips; filmed: colour them yourself
+                        in CapCut
+  --text-as {text,image}
+                        text: words you can retype; image: pictures with TripShots' exact
+                        lettering
+  --drafts FOLDER       CapCut's projects folder, if it isn't in the usual place
+  --status              only say whether CapCut is ready for a project
+  --workers WORKERS
+```
+
 ## edits
 
 ```text
-usage: tripshots edits [-h] [-o OUT] [--no-clips] [--stage | --no-stage] [--picture]
+usage: tripshots edits [-h] [-o OUT] [--no-clips] [--editable] [--stage | --no-stage] [--picture]
                        [--music {library,file,none}] [--text-as {text,image}] [--url URL]
                        [--token TOKEN] [-j WORKERS]
                        {package,tools,probe,push} [target]
@@ -851,6 +876,8 @@ options:
   -h, --help            show this help message and exit
   -o, --out OUT         package: folder to write (default NAME.edits next to the plan)
   --no-clips            package: only the full picture, not one clip per shot
+  --editable            package: also each shot uncropped with spare footage, to change cuts and
+                        framing in Edits
   --stage, --no-stage   package: also copy it where the sandboxed Edits app can open it (default:
                         on a Mac with Edits)
   --picture             push: one video clip instead of one per shot

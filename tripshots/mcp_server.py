@@ -600,7 +600,20 @@ async def search_media(text: str | None = None, tags: list[str] | None = None, p
 
 
 @mcp.tool()
-async def edits_package(plan: str, clips: bool = True) -> list:
+async def capcut_project(plan: str, name: str | None = None, colour: str = "graded", text_as: str = "text") -> list:
+    """Make a CapCut project of a planned reel on this computer, for someone who wants to finish it by hand: every
+    shot a clip with its whole picture and spare footage, the crop and zooms as keyframes, CapCut transitions, words
+    that can be retyped, the song, sound effects and ambience on their own tracks. CapCut must be installed, opened
+    once before, and closed now. colour: graded | filmed (no colours, to grade in CapCut); text_as: text | image
+    (TripShots' exact lettering, not retypable). Takes a few minutes: returns a job. Tell the user what `notes` in
+    the result lists as finished clips or not carried over."""
+    args = ["capcut", str(_plan(plan)), "--colour", colour, "--text-as", text_as] + (["--name", name] if name else [])
+    st = await _run_job(args, "capcut", Path(plan).name, wait=20)
+    return _finished(st)
+
+
+@mcp.tool()
+async def edits_package(plan: str, clips: bool = True, editable: bool = False) -> list:
     """Prepare a planned reel for Instagram's Edits app (Mac): renders the picture with everything only TripShots
     can do baked in (grade, motion, transitions, split screens, maps, titles behind the skyline), and writes the
     rest separately so it stays editable in Edits: one clip per shot, the texts (with timings, plus PNGs of
@@ -609,8 +622,11 @@ async def edits_package(plan: str, clips: bool = True) -> list:
     Then either call edits_push, or, if the Edits MCP tools are connected to you as well, assemble it there from
     manifest.json: new project in the manifest's width x height (9:16, or 16:9 for a horizontal reel); clips at their starts (or picture.mp4 at 0); each text as Edits text at its
     start/duration; sound-effects.wav at 0; the song from Edits' library at music.song_start. Use paths under
-    'staged' when present (Edits can only open files in its own container). Don't export or post unless asked."""
-    args = ["edits", "package", str(_plan(plan))] + ([] if clips else ["--no-clips"])
+    'staged' when present (Edits can only open files in its own container). Don't export or post unless asked.
+    editable: also each shot uncropped with spare footage at both ends ('editable_clips': trim, speed, place), for
+    someone who wants to change cuts, framing and transitions in Edits."""
+    args = ["edits", "package", str(_plan(plan))] + ([] if clips else ["--no-clips"]) + \
+        (["--editable"] if editable else [])
     st = await _run_job(args, "edits", Path(plan).name, wait=20)
     return _finished(st)
 

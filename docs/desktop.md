@@ -82,7 +82,8 @@ it's used). On a Mac, install ffmpeg once with `brew install ffmpeg`; the Window
     pinned to that moment (a dot on the timeline, a still in the list) and kept until you **Send** them all at
     once: the reel is edited to match (`tripshots revise`) and rendered again, and the tab then says what was done
     for each note.
-  - **Post**: what to upload and which sound to add, then the caption, with the length of its first line (about
+  - **Post**: at the bottom, **Finish in another editor** makes a [CapCut project](capcut.md) of the reel, or a
+    [folder for Edits](edits.md). Above it: what to upload and which sound to add, then the caption, with the length of its first line (about
     125 characters show before "more"). **Write it for reach** writes the post (`tripshots caption`): a hook
     first line that names the place, search keywords worked into the words (Instagram search reads captions),
     one ask that brings sends or saves, 3 to 5 specific hashtags (Instagram's limit is 5), alt text, a first

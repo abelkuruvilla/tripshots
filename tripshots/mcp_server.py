@@ -453,6 +453,7 @@ async def edit_plan(plan: str, edits: list[dict]) -> list:
       {"op":"auto_effects"}  the effects director picks transitions, text motion/looks and shot effects again
       {"op":"scene","segment":2,"person":3,"name":"Kyoto","when":"May 2026"|"remove":true}  a year-title reel's line-up
       {"op":"scene","segment":3,"word":"RECAP","handle":"name","year":"2026","colors":{"accent":"#35d39a"}}  its 3D title
+      {"op":"scene","segment":1,"figure":"S012"|"none","year":"2026","next":"2027","counter":"off"}  a year-tunnel reel
       {"op":"page","kind":"print"|"route"|"off","paper":"white"|"cream"|"black","theme":"light"|"dark"}  every shot on a page
       {"op":"page","segment":3,"title":"The Coast","left":"Big Sur","right":"October 2026","label":"..."}  one page's words
       {"op":"log","segment":3|"all","profile":"apple_log"|"dlog"|"slog3"|"vlog"|"flog"|"flog2"|"clog3"|"auto"|null}  flat log footage made normal

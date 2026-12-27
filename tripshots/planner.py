@@ -428,6 +428,9 @@ def build_plan(shots: list[dict], music: dict | None, style: dict, target: float
     grid = cut_grid(music, style, target)
     if style.get("title_sequence"):   # the whole reel is a drawn sequence (titleseq.py), not a montage
         from . import titleseq
+        if titleseq.unbroken(style):
+            from .tunnel import whole
+            grid = whole(grid, music, target)
         return _as_plan(titleseq.build(shots, grid, style, canvas, bool(style.get("_no_place"))), shots, grid, style,
                         music_path, ar, canvas)
     segs = grid["segments"]

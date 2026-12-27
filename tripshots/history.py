@@ -42,6 +42,8 @@ def _uses(plan: dict) -> list[dict]:
     segs = plan.get("segments") or []
     out = []
     for i, sg in enumerate(segs):
+        if (sg.get("scene") or {}).get("kind") == "tunnel":
+            continue   # hundreds of small pictures flying past: none of them has been shown the way a shot is
         lead = sg.get("role") in LEAD_ROLES or bool(sg.get("hold")) or i in (0, len(segs) - 1)
         for c in (sg.get("clips") if sg.get("panel") else [sg]) or []:
             if not c.get("src"):

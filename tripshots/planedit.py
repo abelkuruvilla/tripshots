@@ -74,6 +74,8 @@ A title sequence (style year-title; its slots are drawn scenes):
   {"op": "scene", "segment": 2, "person": 3, "remove": true}                        that person steps out
   {"op": "scene", "segment": 3, "word": "RECAP", "handle": "name", "year": "2026"}  the 3D title
   {"op": "scene", "segment": 3, "colors": {"accent": "#35d39a"}}    back, back2, ghost, accent, gold, wash (a list)
+  {"op": "scene", "segment": 1, "figure": "S012", "year": "2026", "next": "2027", "counter": "off"}   the photo tunnel:
+                                                   figure = the shot its person is cut from ("none" = nobody)
 """
 from __future__ import annotations
 
@@ -1076,10 +1078,10 @@ def apply(plan_path: Path, edits: list[dict], undo: bool = True) -> dict:
         elif op == "scene":   # a drawn scene's words, people and colours (titleseq.py)
             i = _slot(plan, ed["segment"])
             if not segs[i].get("scene"):
-                raise ReelError(f"slot {i + 1} isn't a drawn scene (those come with the year-title style)")
+                raise ReelError(f"slot {i + 1} isn't a drawn scene (those come with the year-title and year-tunnel styles)")
             from .titleseq import edit as edit_scene
             try:
-                done.append(f"slot {i + 1}: " + edit_scene(segs[i], ed))
+                done.append(f"slot {i + 1}: " + edit_scene(segs[i], ed, shots, style))
             except (ValueError, TypeError) as e:
                 raise ReelError(str(e))
         elif op == "music":

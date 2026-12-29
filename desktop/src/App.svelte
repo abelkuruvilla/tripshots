@@ -14,6 +14,7 @@
   import Consent from "./views/Consent.svelte";
   import { track, watchErrors } from "./lib/telemetry.js";
   import { api } from "./lib/store.svelte.js";
+  import { catchUp } from "./lib/engineUpdate.js";
 
   let booting = $state(true);
   let asking = $state(false);   // the one-time question about anonymous counts
@@ -63,6 +64,7 @@
         watchJobs();
         refreshAi();
         telemetryStart();
+        catchUp(telemetryStart);   // the new engine may have a question the old one couldn't ask
       }
     } finally {
       booting = false;

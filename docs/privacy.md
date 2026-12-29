@@ -16,6 +16,7 @@ decide what to turn on.
 | Installing (`./install.sh`) | Search words for a starter set of sound effects | Openverse | Run it as `TRIPSHOTS_OFFLINE=1 ./install.sh` |
 | Sending to Edits | The package files, copied into Edits' sandbox on your Mac; tool calls to Edits' local automation server | The Edits app on your computer (it posts to Instagram only when you post) | Don't use `tripshots edits` |
 | Usage counts and crash reports (asked once, off until you say yes) | A random install id, app/OS version, chip, names of screens, commands and editor tools used, scrubbed crash notes ([below](#usage-counts-and-crash-reports-asked-once)) | The TripShots collector (Cloudflare) | Answer no, Settings → Privacy, `tripshots telemetry off`, or `DO_NOT_TRACK=1` |
+| App and engine updates | Nothing about you | GitHub releases | When you check in Settings; the app also fetches the matching engine once after an app update |
 | Model downloads | Nothing about you | GitHub / Hugging Face (face models), PyPI, npm | Download once; then works offline |
 
 Things that **never** leave your computer: your video files, full-resolution photos, face detection and

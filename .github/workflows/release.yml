@@ -33,6 +33,9 @@ concurrency:
 
 env:
   TAG: ${{ github.event.inputs.version && format('v{0}', github.event.inputs.version) || github.ref_name }}
+  # where apps whose user said yes send counts and crash reports (docs/telemetry.md). A fork sends nothing unless it
+  # sets its own TELEMETRY_URL repository variable.
+  TELEMETRY: ${{ vars.TELEMETRY_URL || (github.repository == 'abelkuruvilla/tripshots' && 'https://telemetry.tripshots.app') || '' }}
 
 jobs:
   prepare:
@@ -93,8 +96,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: stamp the version (and the telemetry collector, when the repository variable TELEMETRY_URL is set)
-        run: python tools/set_version.py ${{ needs.prepare.outputs.version }} --telemetry "${{ vars.TELEMETRY_URL }}"
+      - name: stamp the version and the telemetry collector
+        shell: bash
+        run: python tools/set_version.py ${{ needs.prepare.outputs.version }} --telemetry "$TELEMETRY"
       - name: install the engine and PyInstaller
         run: |
           python -m pip install --upgrade pip
@@ -143,7 +147,7 @@ jobs:
         run: |
           FF=""; [ -d ffbin ] && FF="--ffmpeg ffbin"
           python packaging/engine/package.py --dist dist/tripshots --platform ${{ matrix.platform }} \
-            --version ${{ needs.prepare.outputs.version }} $FF --out out
+            --version ${{ needs.prepare.outputs.version }} $FF --telemetry "$TELEMETRY" --out out
       - name: sign
         shell: bash
         env:

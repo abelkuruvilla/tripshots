@@ -180,6 +180,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **Loudness:** a peaky song that the limiter held down is lifted into its remaining headroom, so the master lands at -14 LUFS instead of around -16.
 
 ### Fixed
+- **Usage counts, crash reports and Report a problem work in released apps.** Releases were built without the collector's address, so the Privacy setting was greyed out, the app never asked, and nothing could be sent. Releases now have the address, and one without it is stopped. Nothing is sent without a yes, as before.
+- **Downloads no longer need Python's certificates on a Mac.** The engine looked for trusted certificates only where Python from python.org keeps them. It now uses its own copy when the computer has none there. `tripshots doctor` shows an `https` line.
 - **Sound from iPhone clips filmed with Spatial Audio.** These clips carry a second sound track that ffmpeg cannot decode but picks by default. Their own sound was missing from reels, Gemini could not watch them, and exported graded copies could lose their sound. TripShots now always reads the normal stereo track. Clips stored as silent are listened to once more.
 - **The MCP server starts again.** `tripshots mcp` stopped with `record() got multiple values for argument 'name'` before
   answering anything, over stdio and HTTP, whether or not usage counts were on.

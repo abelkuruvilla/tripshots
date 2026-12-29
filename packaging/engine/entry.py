@@ -78,9 +78,31 @@ def _text_shaping() -> None:
         pass  # can't restart: plain layout, as before
 
 
+def _certificates() -> None:
+    """HTTPS needs a list of trusted certificates. Python looks for it where the build machine's Python kept its own;
+    on a Mac that folder exists only if Python from python.org is installed (some Linux systems keep theirs
+    elsewhere too), and without it every download and telemetry batch fails. Then the engine's own copy (certifi)
+    is used. Windows has its own store. A list the user set up (SSL_CERT_FILE, SSL_CERT_DIR) is left alone."""
+    if not getattr(sys, "frozen", False) or sys.platform == "win32":
+        return
+    import ssl
+    paths = ssl.get_default_verify_paths()   # None for a file or folder that doesn't exist
+    try:
+        if paths.cafile or (paths.capath and os.listdir(paths.capath)):
+            return
+    except OSError:
+        pass  # a folder it can't read is no use either
+    try:
+        import certifi
+        os.environ["SSL_CERT_FILE"] = certifi.where()
+    except ImportError:
+        pass
+
+
 if __name__ == "__main__":
     multiprocessing.freeze_support()
     _bundled_bin()
     _text_shaping()
+    _certificates()
     from tripshots.cli import main
     main()

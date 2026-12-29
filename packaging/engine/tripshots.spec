@@ -54,7 +54,8 @@ hiddenimports = collect_submodules("tripshots")  # commands load modules lazily 
 
 # packages that load parts of themselves at run time (plugins, data files, compiled extensions)
 for pkg in ("librosa", "scenedetect", "textual", "mcp", "uvicorn", "yt_dlp", "soundfile", "shapely", "anthropic",
-            "onnxruntime", "pillow_heif", "rembg", "google.genai", "opentimelineio", "pooch", "numba", "llvmlite"):
+            "onnxruntime", "pillow_heif", "rembg", "google.genai", "opentimelineio", "pooch", "numba", "llvmlite",
+            "certifi"):
     try:
         d, b, h = collect_all(pkg)
     except Exception:

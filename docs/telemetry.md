@@ -35,9 +35,10 @@ npx wrangler secret put GITHUB_TOKEN           # only if the repository is priva
 npx wrangler deploy                            # prints https://tripshots-telemetry.<you>.workers.dev
 ```
 
-Then tell the release builds where it is. On GitHub, go to **Settings → Secrets and variables → Actions →
-Variables** and add `TELEMETRY_URL` with that address. The release workflow stamps it into the engine
-(`tools/set_version.py --telemetry`). Builds without it send nothing.
+The release workflow stamps the collector's address into the engine (`tools/set_version.py --telemetry`), and a
+release stops if the engine doesn't have it. This repository's releases use `https://telemetry.tripshots.app`. A fork
+needs its own: on GitHub, go to **Settings → Secrets and variables → Actions → Variables** and add `TELEMETRY_URL` with
+the address (it also replaces the default here). A fork's builds without it send nothing, and so do development builds.
 
 To try it before a release, put `TRIPSHOTS_TELEMETRY_URL=https://…workers.dev` in `~/.tripshots/.env`. The app then
 asks the question on its next start.

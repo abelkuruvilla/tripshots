@@ -552,6 +552,10 @@ def cmd_doctor(a):
     from PIL import features
     shaping = features.check("raqm")
     print(f"{'shaping':<10} {'ok (Malayalam, Hindi, Arabic text joined correctly)' if shaping else 'MISSING: complex scripts render with split letters'}")
+    import ssl
+    vp = ssl.get_default_verify_paths()
+    certs = ssl.create_default_context().get_ca_certs() or vp.cafile or (vp.capath and os.listdir(vp.capath))
+    print(f"{'https':<10} {'ok (trusted certificates found)' if certs else 'MISSING: no trusted certificates, downloads will fail'}")
     cl = util.which("claude")
     if cl:
         from .ai import ClaudeCLI

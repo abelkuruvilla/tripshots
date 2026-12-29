@@ -21,7 +21,8 @@ On first launch, **Download the engine** fetches it (about 200 MB; it is checked
 it's used). On a Mac, install ffmpeg once with `brew install ffmpeg`; the Windows and Linux engines include it.
 
 After you update the app, it downloads the matching engine in the background and uses it from the next launch. The
-message that says it's ready has **Use it now**.
+message that says it's ready has **Use it now**, and **Settings → About** shows the download and then
+**Restart engine** until you've switched.
 
 ## What's where
 

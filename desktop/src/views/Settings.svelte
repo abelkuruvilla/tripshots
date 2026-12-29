@@ -4,6 +4,7 @@
   import { check } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
   import { app, api, startEngine, startJob, toast } from "../lib/store.svelte.js";
+  import { useNewEngine } from "../lib/engineUpdate.js";
   import { theme, applyTheme } from "../lib/theme.svelte.js";
   import Icon from "../lib/Icon.svelte";
   import AiSetup from "./AiSetup.svelte";
@@ -92,6 +93,15 @@
     await startEngine(true);
     engineUpdate = null;
     toast("Engine updated", "ok");
+  });
+  let switching = $state(false);
+  const switchEngine = run(async () => {
+    switching = true;
+    try {
+      await useNewEngine();
+    } finally {
+      switching = false;
+    }
   });
   const updateApp = run(async () => {
     const u = await check();
@@ -207,8 +217,11 @@
         <dl>
           <dt>App</dt><dd class="tc">{app.engineState?.app_version}</dd>
           <dd class="act"><button class="btn sm" onclick={updateApp}>Check for updates</button></dd>
-          <dt>Engine</dt><dd><span class="tc">{app.engine?.version}</span> <span class="quiet">{app.engine?.source === "installed" ? "" : `· ${app.engine?.source}`}</span></dd>
-          <dd class="act">{#if engineUpdate?.available}<button class="btn sm primary" onclick={updateEngine}>Update to {engineUpdate.latest}</button>
+          <dt>Engine</dt><dd><span class="tc">{app.engine?.version}</span> <span class="quiet">{app.engine?.source === "installed" ? "" : `· ${app.engine?.source}`}</span>
+            <div class="quiet note" aria-live="polite">{#if app.engineNew?.ready}{app.engineNew.version} is ready, restart to use it{:else if app.engineNew}Downloading the new engine{app.engineNew.percent == null ? "" : `, ${app.engineNew.percent}%`}{/if}</div></dd>
+          <dd class="act">{#if app.engineNew?.ready}<button class="btn sm primary" onclick={switchEngine} disabled={switching}>{switching ? "Restarting" : "Restart engine"}</button>
+            {:else if app.engineNew}<span class="spin" aria-hidden="true"></span>
+            {:else if engineUpdate?.available}<button class="btn sm primary" onclick={updateEngine}>Update to {engineUpdate.latest}</button>
             {:else}<button class="btn sm" onclick={checkEngine}>{engineUpdate ? "Up to date" : "Check"}</button>{/if}</dd>
           <dt>Library</dt><dd class="tc selectable ellipsis wide" title={app.status?.home}>{app.status?.home}</dd>
         </dl>
@@ -252,5 +265,6 @@
   dt { color: var(--text-3); font-size: 13px; }
   dd { margin: 0; min-width: 0; }
   dd.act { justify-self: end; }
+  .note { font-size: 13px; }
   dd.wide { grid-column: span 2; font-size: 12px; }
 </style>

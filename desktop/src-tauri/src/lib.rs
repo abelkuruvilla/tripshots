@@ -100,6 +100,21 @@ async fn engine_install(app: AppHandle, state: State<'_, AppState>) -> Result<En
     engine_start(app, state, Some(false)).await
 }
 
+/// After an app update the engine it installed earlier is still the old one, and nothing says so. Fetch the new one
+/// next to it and leave the running one alone (a job may be using it): the next start uses the new one. Returns its
+/// version, or None when there was nothing to do. An engine from TRIPSHOTS_ENGINE or PATH is the user's own business.
+#[tauri::command]
+async fn engine_catch_up(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
+    if state.engine.lock().unwrap().as_ref().map(|r| r.info.source.as_str()) != Some("installed") {
+        return Ok(None);
+    }
+    let Some((_, current)) = engine::installed(&app) else { return Ok(None) };
+    if !engine::older(&current, env!("CARGO_PKG_VERSION")) || !engine::older(&current, &engine::fetch_manifest().await?.version) {
+        return Ok(None);
+    }
+    engine::install(&app).await.map(Some)
+}
+
 #[derive(Serialize)]
 struct UpdateInfo {
     available: bool,
@@ -159,6 +174,7 @@ pub fn run() {
             engine_state,
             engine_install,
             engine_check_update,
+            engine_catch_up,
             install_cli,
             connect_claude,
             open_terminal

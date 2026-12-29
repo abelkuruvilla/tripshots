@@ -7,6 +7,7 @@
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -194,6 +195,28 @@ pub fn parse_version(v: &str) -> (u64, u64, u64) {
     (it.next().unwrap_or(0), it.next().unwrap_or(0), it.next().unwrap_or(0))
 }
 
+/// Does `v` come before `than`?
+pub fn older(v: &str, than: &str) -> bool {
+    parse_version(v) < parse_version(than)
+}
+
+/// One download at a time: the one after an app update and the button in Settings write the same file.
+static INSTALLING: AtomicBool = AtomicBool::new(false);
+struct Installing;
+impl Installing {
+    fn begin() -> Result<Self, String> {
+        if INSTALLING.swap(true, Ordering::SeqCst) {
+            return Err("the engine is already being downloaded".into());
+        }
+        Ok(Installing)
+    }
+}
+impl Drop for Installing {
+    fn drop(&mut self) {
+        INSTALLING.store(false, Ordering::SeqCst);
+    }
+}
+
 pub async fn fetch_manifest() -> Result<Manifest, String> {
     let r = reqwest::Client::new()
         .get(MANIFEST_URL)
@@ -254,6 +277,7 @@ pub async fn install(app: &AppHandle) -> Result<String, String> {
     let emit = |stage: &str, done: u64, total: u64| {
         let _ = app.emit("engine-progress", Progress { stage: stage.into(), done, total });
     };
+    let _one = Installing::begin()?;
     emit("checking", 0, 0);
     let m = fetch_manifest().await?;
     let key = platform_key();
@@ -334,6 +358,22 @@ mod tests {
         assert!(parse_version("0.10.0") > parse_version("0.9.9"));
         assert_eq!(parse_version("v1.2.3"), (1, 2, 3));
         assert_eq!(parse_version("1.2"), (1, 2, 0));
+    }
+
+    #[test]
+    fn an_engine_behind_the_app_is_older() {
+        assert!(older("0.1.13", "0.1.14"));
+        assert!(older("0.1.9", "0.1.10"));
+        assert!(!older("0.1.14", "0.1.14"));
+        assert!(!older("0.2.0", "0.1.14"));
+    }
+
+    #[test]
+    fn one_download_at_a_time() {
+        let first = Installing::begin().unwrap();
+        assert!(Installing::begin().is_err());
+        drop(first);
+        assert!(Installing::begin().is_ok());
     }
 
     #[test]

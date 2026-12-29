@@ -20,6 +20,9 @@ Intel Macs aren't supported: libraries the engine needs (numba, onnxruntime) no 
 On first launch, **Download the engine** fetches it (about 200 MB; it is checked against TripShots' signature before
 it's used). On a Mac, install ffmpeg once with `brew install ffmpeg`; the Windows and Linux engines include it.
 
+After you update the app, it downloads the matching engine in the background and uses it from the next launch. The
+message that says it's ready has **Use it now**.
+
 ## What's where
 
 - **Projects**: every reel in your reels folder and `~/.tripshots/reels`, with a sidebar of its own:

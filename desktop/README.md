@@ -43,7 +43,7 @@ into the app (`plugins.updater.pubkey`, the same key that signs app updates), un
 `<app data>/engine/<version>/` and switches over only after all of that worked; the previous version is kept.
 `min_app` stops an old app from installing an engine it doesn't understand. Settings > About checks for updates.
 After an app update, the app fetches the newer engine itself in the background (`engine_catch_up`) and uses it from the
-next launch, or at once with **Use it now**. An engine from `TRIPSHOTS_ENGINE` or PATH is left alone.
+next launch, or at once with **Use it now** or Settings > About > **Restart engine**. An engine from `TRIPSHOTS_ENGINE` or PATH is left alone.
 
 The release repository must be public (GitHub release downloads of a private repository need a login). To keep
 the code private, publish releases to a separate public repository and build the app with

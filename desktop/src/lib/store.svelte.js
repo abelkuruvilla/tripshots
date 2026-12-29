@@ -7,6 +7,7 @@ import { track } from "./telemetry.js";
 export const app = $state({
   engine: null, // { url, token, version, path, source }
   engineState: null, // what the Rust side reports: status, error, installed_version, platform, app_version
+  engineNew: null, // a newer engine on its way: { ready, percent } then { ready: true, version } (engineUpdate.js)
   status: null, // /api/status
   ai: null, // /api/ai: which AI is ready
   focus: null, // a section a view should scroll to when it opens
